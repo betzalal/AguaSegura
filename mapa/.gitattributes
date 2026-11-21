@@ -1,0 +1,11 @@
+# Forzar saltos de linea LF en todo el proyecto para compatibilidad Windows -> Ubuntu VPS
+* text=auto eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.sh text eol=lf
+

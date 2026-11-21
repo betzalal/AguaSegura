@@ -1,0 +1,231 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/components/header.css
+ * PROPOSITO: Estilos exclusivos del componente Header (pasa directo a Header.vue).
+ *            Incluye el modo --reveal-on-scroll para que en index.html esté
+ *            oculto al inicio y aparezca siguiendo al usuario al hacer scroll.
+ * ============================================================================
+ */
+
+.as-header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--color-borde);
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.28s ease, box-shadow 0.28s ease;
+}
+
+/* En index.html: oculto al entrar para dejar el mapa 100vh limpio; aparece al hacer scroll y te sigue */
+.as-header--reveal-on-scroll {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  transform: translateY(-105%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.as-header--reveal-on-scroll.is-scrolled-visible {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+  box-shadow: var(--shadow-md);
+}
+
+.as-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 76px;
+  gap: 1rem;
+}
+
+.as-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--color-azul-profundo);
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.as-brand__logo { width: 42px; height: 42px; flex-shrink: 0; }
+.as-brand__text span { color: var(--color-verde-agua); font-weight: 600; }
+
+.as-nav { display: flex; align-items: center; gap: 0.35rem; }
+
+.as-nav__link {
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-gris-pizarra);
+  font-weight: 500;
+  font-size: 0.93rem;
+  position: relative;
+}
+
+.as-nav__link:hover,
+.as-nav__link.is-active {
+  color: var(--color-verde-agua);
+  background-color: var(--color-verde-agua-suave);
+}
+
+.as-nav__link.is-active::after {
+  content: '';
+  position: absolute;
+  bottom: -18px;
+  left: 0.85rem;
+  right: 0.85rem;
+  height: 3px;
+  background-color: var(--color-verde-agua);
+  border-radius: 3px 3px 0 0;
+}
+
+.as-header__actions { display: flex; align-items: center; gap: 0.75rem; }
+.as-header-search { position: relative; display: flex; align-items: center; }
+
+.as-header-search__input {
+  width: 195px;
+  padding: 0.48rem 0.85rem 0.48rem 2.1rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-borde);
+  background-color: var(--color-blanco-hueso);
+  font-size: 0.85rem;
+  color: var(--color-gris-pizarra);
+  transition: all var(--transition-base);
+}
+
+.as-header-search__input:focus {
+  outline: none;
+  border-color: var(--color-verde-agua);
+  background-color: var(--color-blanco);
+  width: 230px;
+}
+
+.as-header-search__icon {
+  position: absolute;
+  left: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--color-texto-secundario);
+  pointer-events: none;
+}
+
+.as-user-menu { position: relative; }
+
+.as-user-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.75rem 0.35rem 0.4rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-borde);
+  background: var(--color-blanco);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-azul-profundo);
+}
+
+.as-user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-verde-agua);
+  color: var(--color-blanco);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.as-user-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 230px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 0.5rem;
+  display: none;
+  z-index: 1100;
+}
+
+.as-user-menu.is-open .as-user-dropdown { display: block; }
+
+.as-user-dropdown__head {
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid var(--color-borde);
+  margin-bottom: 0.35rem;
+}
+
+.as-user-dropdown__role {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.12rem 0.45rem;
+  border-radius: 4px;
+  background: var(--color-verde-agua-suave);
+  color: var(--color-verde-agua);
+  margin-top: 0.2rem;
+}
+
+.as-user-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  color: var(--color-gris-pizarra);
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.as-user-dropdown__item:hover {
+  background-color: var(--color-blanco-hueso);
+  color: var(--color-verde-agua);
+}
+
+.as-mobile-toggle {
+  display: none;
+  background: none;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.65rem;
+  font-size: 1.2rem;
+  cursor: pointer;
+  color: var(--color-azul-profundo);
+}
+
+@media (max-width: 1040px) {
+  .as-nav, .as-header-search { display: none; }
+  .as-mobile-toggle { display: inline-flex; }
+  .as-header.is-mobile-open .as-nav {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 76px 0 0 0;
+    background: var(--color-azul-profundo);
+    padding: 2rem;
+    align-items: flex-start;
+    gap: 1rem;
+    z-index: 999;
+  }
+  .as-header.is-mobile-open .as-nav__link {
+    color: var(--color-blanco);
+    font-size: 1.2rem;
+    width: 100%;
+  }
+}
+

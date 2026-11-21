@@ -1,0 +1,13 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/pages/cuenta.css
+ * PROPOSITO: CSS #2 exclusivo de cuenta.html + src/pages/cuenta.ts.
+ *            Estilos propios de la vista Mi Cuenta y gestión de privacidad.
+ * ============================================================================
+ */
+
+.as-account-shell {
+  max-width: 980px;
+  margin: 0 auto;
+}
+

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agua Segura · Selector de Coordenadas</title>
+    <link rel="stylesheet" href="/public/vendor/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="/public/css/map.css" />
+  </head>
+  <body class="as-map-page">
+    <div class="as-app-shell">
+      <header class="as-top-navbar">
+        <a href="/map.html" class="as-brand">
+          <span class="as-brand-logo">💧</span>
+          <span data-i18n="app_titulo">Agua Segura · Observatorio Hídrico</span>
+        </a>
+        <nav class="as-nav-links">
+          <a href="/map.html" class="as-nav-link" data-i18n="nav_mapa">Mapa Interactivo</a>
+          <a href="/picker.html" class="as-nav-link is-active" data-i18n="nav_picker">Ubicar Proyecto</a>
+          <a href="/ranking.html" class="as-nav-link" data-i18n="nav_ranking">Comparador Regional (-5 a +5)</a>
+        </nav>
+      </header>
+
+      <main class="as-picker-layout">
+        <aside class="as-picker-sidebar">
+          <h1 data-i18n="picker_titulo">Selector de Ubicación Geográfica</h1>
+          <p class="as-picker-hint" data-i18n="picker_instruccion">
+            Selecciona el país y haz clic sobre el mapa para colocar el pin del proyecto o política.
+          </p>
+
+          <div class="as-field-group">
+            <label for="picker-country-select" data-i18n="picker_pais_label">País asignado</label>
+            <select id="picker-country-select" class="as-select"></select>
+          </div>
+
+          <form id="picker-search-form" class="as-field-group">
+            <label for="picker-search-input">Buscador de dirección (Nominatim)</label>
+            <div class="as-search-row">
+              <input
+                type="search"
+                id="picker-search-input"
+                class="as-input"
+                data-i18n-placeholder="picker_buscar_direccion"
+                placeholder="Buscar ciudad, comunidad o dirección..."
+              />
+              <button type="submit" class="as-btn-primary" data-i18n="picker_btn_buscar">Buscar</button>
+            </div>
+            <ul id="picker-search-results" class="as-geocode-results"></ul>
+          </form>
+
+          <button type="button" id="picker-locate-btn" class="as-btn-secondary" style="width: 100%">
+            📍 <span data-i18n="picker_btn_mi_ubicacion">Usar mi ubicación actual</span>
+          </button>
+
+          <div class="as-coords-card">
+            <div class="as-coord-item">
+              <span>Latitud</span>
+              <strong id="picker-lat-display">—</strong>
+            </div>
+            <div class="as-coord-item">
+              <span>Longitud</span>
+              <strong id="picker-lng-display">—</strong>
+            </div>
+          </div>
+
+          <div id="picker-validation-msg" class="as-picker-feedback">
+            Haz clic dentro del territorio resaltado en el mapa para validar las coordenadas.
+          </div>
+
+          <button type="button" id="picker-confirm-btn" class="as-btn-primary" disabled>
+            <span data-i18n="picker_confirmar">Confirmar ubicación y enviar al formulario</span>
+          </button>
+
+          <div id="picker-sent-notice" class="as-picker-feedback is-valid is-hidden"></div>
+        </aside>
+
+        <section class="as-map-stage">
+          <div id="picker-map-canvas"></div>
+
+          <!-- Modal de llenado de datos (con lat/lng ya precargados desde el pin elegido) -->
+          <aside id="picker-form-drawer" class="as-story-drawer" aria-label="Formulario de llenado">
+            <div class="as-drawer-top">
+              <strong>Llenar Datos del Lugar Seleccionado</strong>
+              <button type="button" id="close-picker-form" class="as-drawer-close" aria-label="Cerrar">×</button>
+            </div>
+            <div class="as-drawer-body">
+              <form id="point-create-form" class="as-create-form">
+                <div class="as-coords-card" style="margin-bottom:12px">
+                  <div class="as-coord-item">
+                    <span>País / Latitud</span>
+                    <strong id="form-lat-preview">—</strong>
+                  </div>
+                  <div class="as-coord-item">
+                    <span>Longitud</span>
+                    <strong id="form-lng-preview">—</strong>
+                  </div>
+                </div>
+
+                <div class="as-field-group">
+                  <label for="form-capa">Capa / Categoría</label>
+                  <select id="form-capa" class="as-select" required></select>
+                </div>
+
+                <div class="as-field-group">
+                  <label for="form-idea">Idea / Eje Temático</label>
+                  <select id="form-idea" class="as-select" required></select>
+                </div>
+
+                <div class="as-field-group">
+                  <label for="form-ciudad">Ciudad / Comunidad</label>
+                  <input type="text" id="form-ciudad" class="as-input" placeholder="Ej: Cochabamba (Valle Alto)" required />
+                </div>
+
+                <div class="as-field-group">
+                  <label for="form-titulo">Título del Proyecto o Política</label>
+                  <input type="text" id="form-titulo" class="as-input" placeholder="Mínimo 5 caracteres" required />
+                </div>
+
+                <div class="as-field-group">
+                  <label for="form-resumen">Resumen corto (para tarjeta del mapa)</label>
+                  <textarea id="form-resumen" class="as-input" style="height:68px;padding:8px" placeholder="Resumen breve del impacto..." required></textarea>
+                </div>
+
+                <div class="as-coords-card" style="background:#fff;padding:0;border:none">
+                  <div class="as-field-group">
+                    <label for="form-promotor">Promotor</label>
+                    <select id="form-promotor" class="as-select">
+                      <option value="gobierno">Gobierno</option>
+                      <option value="ong">ONG / Comunidad</option>
+                      <option value="mixto">Mixto</option>
+                      <option value="academia">Academia</option>
+                      <option value="privado">Privado</option>
+                    </select>
+                  </div>
+                  <div class="as-field-group">
+                    <label for="form-alcance">Alcance</label>
+                    <select id="form-alcance" class="as-select">
+                      <option value="comunitario">Comunitario</option>
+                      <option value="local">Local / Municipal</option>
+                      <option value="regional">Regional</option>
+                      <option value="nacional">Nacional</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="as-coords-card" style="background:#fff;padding:0;border:none">
+                  <div class="as-field-group">
+                    <label for="form-estado">Estado</label>
+                    <select id="form-estado" class="as-select">
+                      <option value="en_ejecucion">En ejecución</option>
+                      <option value="finalizado">Finalizado</option>
+                      <option value="vigente">Vigente (Política)</option>
+                      <option value="planificado">Planificado</option>
+                      <option value="en_discusion">En discusión</option>
+                    </select>
+                  </div>
+                  <div class="as-field-group">
+                    <label for="form-fecha">Fecha de inicio</label>
+                    <input type="date" id="form-fecha" class="as-input" value="2025-09-01" required />
+                  </div>
+                </div>
+
+                <button type="submit" class="as-btn-primary" style="margin-top:10px;width:100%">
+                  Guardar Registro (POST /api/v1/points)
+                </button>
+                <div id="form-save-result" class="as-picker-feedback is-hidden" style="margin-top:10px"></div>
+              </form>
+            </div>
+          </aside>
+        </section>
+      </main>
+    </div>
+
+    <script src="/public/vendor/leaflet/leaflet.js"></script>
+    <script src="/public/js/bridge.js"></script>
+    <script src="/public/js/api-client.js"></script>
+    <script src="/public/js/map-config.js"></script>
+    <script src="/public/js/map-picker.js"></script>
+  </body>
+</html>

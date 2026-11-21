@@ -1,0 +1,125 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/components/barra-adopcion.css
+ * PROPOSITO: Estilos exclusivos del componente Barra de Adopción Regional
+ *            (pasa directo a BarraAdopcion.vue).
+ * ============================================================================
+ */
+
+.as-idea-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.85rem 0 1.25rem;
+}
+
+.as-idea-chip {
+  padding: 0.38rem 0.75rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-borde);
+  background: var(--color-blanco-hueso);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-gris-pizarra);
+  cursor: pointer;
+  transition: all var(--transition-base);
+}
+
+.as-idea-chip:hover,
+.as-idea-chip.is-active {
+  background: var(--color-azul-profundo);
+  color: var(--color-blanco);
+  border-color: var(--color-azul-profundo);
+}
+
+.as-adoption-bar { width: 100%; }
+
+.as-adoption-bar__track {
+  display: flex;
+  width: 100%;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background-color: var(--color-borde);
+  gap: 2px;
+}
+
+.as-adoption-bar--mini .as-adoption-bar__track {
+  height: 8px;
+  border-radius: 99px;
+}
+
+.as-adoption-bar__seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-blanco);
+  white-space: nowrap;
+  overflow: hidden;
+  transition: flex 0.35s ease;
+}
+
+.as-adoption-bar__seg--left { background-color: var(--color-espectro-izq); }
+.as-adoption-bar__seg--center { background-color: var(--color-espectro-centro); }
+.as-adoption-bar__seg--right { background-color: var(--color-espectro-der); }
+
+.as-adoption-bar__legend {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: var(--color-texto-secundario);
+  margin-top: 0.35rem;
+}
+
+.as-levels-columns {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.as-level-col {
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.45rem;
+  border: 1px solid var(--color-borde);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 135px;
+}
+
+.as-level-col--0 { background-color: var(--color-espectro-izq-bg); border-color: rgba(200, 85, 61, 0.3); }
+.as-level-col--1, .as-level-col--2 { background-color: var(--color-espectro-centro-bg); border-color: rgba(143, 163, 173, 0.35); }
+.as-level-col--3, .as-level-col--4 { background-color: var(--color-espectro-der-bg); border-color: rgba(10, 143, 122, 0.3); }
+
+.as-level-col__num {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--color-azul-profundo);
+}
+
+.as-level-col__label {
+  font-size: 0.7rem;
+  color: var(--color-texto-secundario);
+  text-align: center;
+  line-height: 1.2;
+  margin-bottom: 0.25rem;
+}
+
+.as-level-col__chips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .as-levels-columns { grid-template-columns: repeat(2, 1fr); }
+}
+

@@ -1,0 +1,34 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/pages/biblioteca.css
+ * PROPOSITO: CSS #2 exclusivo de biblioteca.html + src/pages/biblioteca.ts.
+ *            Estilos propios de la Biblioteca del Agua y su vista de Línea de
+ *            Tiempo (.as-timeline).
+ * ============================================================================
+ */
+
+.as-timeline {
+  position: relative;
+  padding-left: 2rem;
+  border-left: 3px solid var(--color-verde-agua);
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.as-timeline__item {
+  position: relative;
+}
+
+.as-timeline__dot {
+  position: absolute;
+  left: -2.55rem;
+  top: 0.35rem;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-verde-agua);
+  border: 3px solid var(--color-blanco);
+  box-shadow: 0 0 0 2px var(--color-verde-agua);
+}
+

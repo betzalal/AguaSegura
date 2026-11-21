@@ -1,0 +1,41 @@
+[
+  {
+    "id": "cat-proyectos",
+    "slug": "proyectos",
+    "nombre": "Proyectos",
+    "nombre_singular": "Proyecto",
+    "prefijo_codigo": "PRY",
+    "descripcion": "Obras de infraestructura hidrica, plantas de tratamiento, cosecha de agua e iniciativas ejecutadas en territorio.",
+    "color": "#0d9488",
+    "color_claro": "#ccfbf1",
+    "icono": "droplet",
+    "orden": 1,
+    "activo": true
+  },
+  {
+    "id": "cat-politicas",
+    "slug": "politicas",
+    "nombre": "Políticas",
+    "nombre_singular": "Política",
+    "prefijo_codigo": "POL",
+    "descripcion": "Leyes nacionales, normativas regionales, planes maestros de sequia y regulaciones de gestion de cuencas.",
+    "color": "#2563eb",
+    "color_claro": "#dbeafe",
+    "icono": "scale",
+    "orden": 2,
+    "activo": true
+  },
+  {
+    "id": "cat-crisis",
+    "slug": "crisis",
+    "nombre": "Alertas y Crisis",
+    "nombre_singular": "Alerta de Crisis",
+    "prefijo_codigo": "CRI",
+    "descripcion": "Eventos de estres hidrico severo, sequias prolongadas, contaminacion de fuentes o conflictos por acceso al agua.",
+    "color": "#e11d48",
+    "color_claro": "#ffe4e6",
+    "icono": "alert-triangle",
+    "orden": 3,
+    "activo": true
+  }
+]

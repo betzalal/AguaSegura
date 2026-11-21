@@ -1,0 +1,22 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/pages/noticia.css
+ * PROPOSITO: CSS #2 exclusivo de noticia.html + src/pages/noticia.ts.
+ *            Estilos propios de la plantilla individual de lectura de una
+ *            historia/noticia y su ficha técnica lateral.
+ * ============================================================================
+ */
+
+.as-story-layout {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 2.5rem;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .as-story-layout {
+    grid-template-columns: 1fr;
+  }
+}
+

@@ -1,0 +1,60 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/modules/mapa/estilos-mapa.css
+ * PROPOSITO: Estilos de clusters, marcadores cian (Proyectos) y ámbar
+ *            (Políticas), y controles del mapa Leaflet.
+ * ============================================================================
+ */
+
+.as-marker-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(11, 31, 51, 0.35);
+  font-size: 0.95rem;
+  transition: transform 0.2s ease;
+}
+
+.as-marker-pin:hover {
+  transform: scale(1.18);
+}
+
+.as-marker-pin--proyecto {
+  background-color: #3FB8D4;
+  color: #0B1F33;
+}
+
+.as-marker-pin--politica {
+  background-color: #F2A93B;
+  color: #0B1F33;
+}
+
+.as-cluster-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: #0B1F33;
+  border: 3px solid #ffffff;
+  box-shadow: 0 6px 16px rgba(11, 31, 51, 0.32);
+}
+
+.as-cluster-icon--proyectos {
+  background-color: #3FB8D4;
+}
+
+.as-cluster-icon--politicas {
+  background-color: #F2A93B;
+}
+
+.as-cluster-icon--ambos {
+  background: linear-gradient(135deg, #3FB8D4 50%, #F2A93B 50%);
+}
+

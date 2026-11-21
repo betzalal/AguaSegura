@@ -1,0 +1,14 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/pages/legal.css
+ * PROPOSITO: CSS #2 exclusivo de privacidad.html, terminos-y-condiciones.html,
+ *            terminos.html, cookies.html, moderacion.html + src/pages/legal.ts.
+ *            Estilos propios de las páginas legales e institucionales.
+ * ============================================================================
+ */
+
+.as-legal-doc-card {
+  max-width: 920px;
+  margin: 0 auto;
+}
+

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="skyC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#93c5fd"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#skyC)"/>
+  <polygon points="60,260 200,90 340,260" fill="#334155"/>
+  <polygon points="200,90 165,132 235,132" fill="#f8fafc"/>
+  <polygon points="240,260 410,70 580,260" fill="#1e293b"/>
+  <polygon points="410,70 365,125 455,125" fill="#f1f5f9"/>
+  <rect x="0" y="250" width="640" height="110" fill="#0d9488"/>
+  <path d="M400 130 Q360 200 280 245 T120 360" stroke="#38bdf8" stroke-width="18" fill="none" stroke-linecap="round"/>
+  <rect x="24" y="24" width="210" height="34" rx="17" fill="#0f172a" opacity="0.65"/>
+  <text x="129" y="46" fill="#ffffff" font-family="system-ui, sans-serif" font-size="14" font-weight="700" text-anchor="middle">GESTIÓN DE CUENCAS</text>
+</svg>

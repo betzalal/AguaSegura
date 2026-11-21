@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <rect width="640" height="360" fill="#ecfdf5"/>
+  <rect y="220" width="640" height="140" fill="#065f46"/>
+  <line x1="80" y1="180" x2="560" y2="180" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="180" cy="205" r="10" fill="#0284c7"/>
+  <circle cx="320" cy="205" r="10" fill="#0284c7"/>
+  <circle cx="460" cy="205" r="10" fill="#0284c7"/>
+  <path d="M180 220 Q160 190 145 205" stroke="#10b981" stroke-width="6" fill="none"/>
+  <path d="M320 220 Q300 190 285 205" stroke="#10b981" stroke-width="6" fill="none"/>
+  <path d="M460 220 Q440 190 425 205" stroke="#10b981" stroke-width="6" fill="none"/>
+  <rect x="24" y="24" width="210" height="34" rx="17" fill="#065f46"/>
+  <text x="129" y="46" fill="#ffffff" font-family="system-ui, sans-serif" font-size="14" font-weight="700" text-anchor="middle">RIEGO TECNIFICADO</text>
+</svg>

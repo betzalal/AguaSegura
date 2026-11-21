@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <rect width="640" height="360" fill="#f0fdfa"/>
+  <circle cx="320" cy="190" r="95" fill="#ccfbf1" stroke="#0d9488" stroke-width="6"/>
+  <path d="M270 190 Q320 140 370 190 T270 190" fill="#14b8a6" opacity="0.6"/>
+  <rect x="24" y="24" width="245" height="34" rx="17" fill="#0f766e"/>
+  <text x="146" y="46" fill="#ffffff" font-family="system-ui, sans-serif" font-size="14" font-weight="700" text-anchor="middle">SANEAMIENTO Y REÚSO</text>
+</svg>

@@ -1,0 +1,361 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/pages/buscar.css
+ * PROPOSITO: CSS exclusivo de buscar.html + src/pages/buscar.ts
+ *            Diseño tipo dashboard analítico con 3 widgets superiores y
+ *            2 columnas verticales elegantes para Proyectos y Políticas.
+ * ============================================================================
+ */
+
+.as-search-hero {
+  background-color: var(--color-blanco);
+  border-bottom: 1px solid var(--color-borde);
+  padding: 3.5rem 0 2.25rem;
+}
+
+.as-search-bar-wrap {
+  margin-top: 1.5rem;
+  display: flex;
+  gap: 0.75rem;
+  max-width: 860px;
+}
+
+.as-search-input-lg {
+  flex: 1;
+  font-family: var(--font-ui);
+  font-size: 1.05rem;
+  padding: 0.85rem 1.35rem;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--color-borde);
+  background: var(--color-blanco-hueso);
+  color: var(--color-azul-profundo);
+  transition: all var(--transition-base);
+}
+
+.as-search-input-lg:focus {
+  outline: none;
+  border-color: var(--color-verde-agua);
+  background: var(--color-blanco);
+  box-shadow: 0 0 0 4px rgba(10, 143, 122, 0.12);
+}
+
+/* Guía de fórmula compacta */
+.as-search-formula-banner {
+  margin-top: 1.25rem;
+  background: var(--color-verde-agua-suave);
+  border: 1px solid rgba(10, 143, 122, 0.25);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+}
+
+.as-search-formula-banner__header {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--color-verde-agua-hover);
+  margin-bottom: 0.25rem;
+}
+
+.as-search-formula-banner code {
+  background: var(--color-blanco);
+  color: var(--color-azul-profundo);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.as-search-formula-examples {
+  margin-top: 0.55rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.as-formula-chip {
+  background: var(--color-blanco);
+  border: 1px solid rgba(10, 143, 122, 0.3);
+  color: var(--color-azul-profundo);
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.28rem 0.65rem;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: all var(--transition-base);
+}
+
+.as-formula-chip:hover {
+  background: var(--color-verde-agua);
+  color: var(--color-blanco);
+  transform: translateY(-1px);
+}
+
+/* Los 3 Componentes Analíticos (Widgets Dashboard Sesh) */
+.as-search-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  margin: 2.5rem 0;
+}
+
+@media (max-width: 992px) {
+  .as-search-analytics-grid { grid-template-columns: 1fr; }
+}
+
+.as-analytics-card {
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+}
+
+.as-analytics-card__title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-azul-profundo);
+  margin-bottom: 0.2rem;
+}
+
+.as-analytics-card__subtitle {
+  font-size: 0.78rem;
+  color: var(--color-texto-secundario);
+  margin-bottom: 1.15rem;
+}
+
+.as-analytics-donut-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  flex: 1;
+}
+
+.as-analytics-donut-svg {
+  width: 120px;
+  height: 120px;
+  transform: rotate(-90deg);
+}
+
+.as-analytics-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+}
+
+.as-analytics-legend__item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.as-analytics-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* Gráfico de barras temporales */
+.as-analytics-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  height: 130px;
+  padding: 0.5rem 0;
+  border-bottom: 2px solid var(--color-borde);
+  margin-bottom: 0.5rem;
+}
+
+.as-analytics-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  height: 100%;
+  justify-content: flex-end;
+  width: 48px;
+}
+
+.as-analytics-bar-fill {
+  width: 100%;
+  background: linear-gradient(180deg, var(--color-verde-agua) 0%, var(--color-cian-proyectos) 100%);
+  border-radius: 4px 4px 0 0;
+  min-height: 8px;
+  transition: height 0.6s ease;
+}
+
+.as-analytics-bar-val {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--color-azul-profundo);
+}
+
+.as-analytics-bar-lbl {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-texto-secundario);
+}
+
+/* 2 Columnas Verticales Elegantes (Sin líneas feas divisoras) */
+.as-search-columns-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+  margin-bottom: 4rem;
+}
+
+@media (max-width: 900px) {
+  .as-search-columns-layout {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+}
+
+.as-search-column-panel {
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem;
+  box-shadow: 0 4px 20px rgba(11, 31, 51, 0.04);
+  display: flex;
+  flex-direction: column;
+}
+
+.as-search-column-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.as-search-column-panel__title {
+  font-size: 1.22rem;
+  font-weight: 700;
+  color: var(--color-azul-profundo);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.as-search-column-panel__desc {
+  font-size: 0.82rem;
+  color: var(--color-texto-secundario);
+  margin: 0 0 1.25rem;
+}
+
+.as-search-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Tarjeta individual elegante (sin líneas divisorias toscas) */
+.as-search-item-card {
+  background: var(--color-blanco-hueso);
+  border: 1px solid rgba(221, 229, 226, 0.8);
+  border-radius: var(--radius-md);
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.2s ease,
+              border-color 0.2s ease;
+}
+
+.as-search-item-card:hover {
+  background: var(--color-blanco);
+  border-color: var(--color-verde-agua);
+  box-shadow: 0 8px 24px rgba(10, 143, 122, 0.1);
+  transform: translateY(-2px);
+}
+
+.as-search-item-card__meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.as-search-item-card__country {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-azul-profundo);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.as-search-item-card__slug-hint {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  color: var(--color-verde-agua-hover);
+  background: var(--color-verde-agua-suave);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  font-weight: 700;
+  max-width: 55%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.as-search-item-card__title {
+  font-family: var(--font-titulos);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--color-azul-profundo);
+  line-height: 1.35;
+  margin: 0;
+  transition: color 0.2s ease;
+}
+
+.as-search-item-card:hover .as-search-item-card__title {
+  color: var(--color-verde-agua);
+}
+
+.as-search-item-card__summary {
+  font-size: 0.86rem;
+  color: var(--color-texto-secundario);
+  line-height: 1.45;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.as-search-item-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: var(--color-texto-secundario);
+  margin-top: 0.25rem;
+}
+
+.as-search-item-card__link {
+  font-weight: 700;
+  color: var(--color-verde-agua);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.as-search-empty-col {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  color: var(--color-texto-secundario);
+  font-size: 0.88rem;
+  background: var(--color-blanco-hueso);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--color-borde);
+}

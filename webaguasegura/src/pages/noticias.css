@@ -1,0 +1,11 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/pages/noticias.css
+ * PROPOSITO: CSS #2 exclusivo de noticias.html + src/pages/noticias.ts.
+ *            Estilos propios del portal de noticias y su tarjeta destacada.
+ * ============================================================================
+ */
+
+.as-news-card--featured {
+  border-color: var(--color-verde-agua);
+}

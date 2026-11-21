@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agua Segura · Mapa Interactivo</title>
+    <!-- Vendor local (sin depender de CDN) -->
+    <link rel="stylesheet" href="/public/vendor/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="/public/vendor/markercluster/MarkerCluster.css" />
+    <link rel="stylesheet" href="/public/vendor/markercluster/MarkerCluster.Default.css" />
+    <!-- Estilos propios -->
+    <link rel="stylesheet" href="/public/css/map.css" />
+  </head>
+  <body class="as-map-page">
+    <div class="as-app-shell">
+      <!-- Barra superior (se oculta automaticamente cuando ?embed=1) -->
+      <header class="as-top-navbar">
+        <a href="/map.html" class="as-brand">
+          <span class="as-brand-logo">💧</span>
+          <span data-i18n="app_titulo">Agua Segura · Observatorio Hídrico</span>
+        </a>
+        <nav class="as-nav-links">
+          <a href="/map.html" class="as-nav-link is-active" data-i18n="nav_mapa">Mapa Interactivo</a>
+          <a href="/picker.html" class="as-nav-link" data-i18n="nav_picker">Ubicar Proyecto</a>
+          <a href="/ranking.html" class="as-nav-link" data-i18n="nav_ranking">Comparador Regional (-5 a +5)</a>
+        </nav>
+      </header>
+
+      <!-- Barra de filtros dinamicos (Categorias, Ideas, Paises, Busqueda) -->
+      <section class="as-filter-bar" aria-label="Filtros del mapa">
+        <div id="category-tabs" class="as-cat-pills"></div>
+        <div class="as-filter-controls">
+          <select id="filter-idea" class="as-select" aria-label="Filtrar por idea"></select>
+          <select id="filter-country" class="as-select" aria-label="Filtrar por país"></select>
+          <input
+            type="search"
+            id="filter-search"
+            class="as-input"
+            data-i18n-placeholder="buscar_placeholder"
+            placeholder="Buscar proyecto, política o ciudad..."
+          />
+        </div>
+      </section>
+
+      <!-- Lienzo del Mapa Leaflet -->
+      <main class="as-map-stage">
+        <!-- Boton "Map | Satélite" igual a las capturas 1-5 -->
+        <div class="as-map-type-toggle" role="group" aria-label="Tipo de mapa">
+          <button type="button" class="as-map-type-btn is-active" data-map-type="street" data-i18n="mapa_modo_mapa">
+            Map
+          </button>
+          <button type="button" class="as-map-type-btn" data-map-type="satellite" data-i18n="mapa_modo_satelite">
+            Satélite
+          </button>
+        </div>
+
+        <div id="map-canvas"></div>
+
+        <!-- Overlay de estados: cargando, sin resultados, error de red, sin conexion -->
+        <div id="map-status-overlay" class="as-status-overlay is-hidden"></div>
+
+        <!-- Panel lateral de vista previa de historia (cuando se usa fuera de iframe) -->
+        <aside id="story-drawer" class="as-story-drawer" aria-label="Detalle del registro">
+          <div class="as-drawer-top">
+            <strong>Ficha Completa del Registro</strong>
+            <button type="button" id="close-story-drawer" class="as-drawer-close" aria-label="Cerrar">×</button>
+          </div>
+          <div id="story-drawer-content" class="as-drawer-body"></div>
+        </aside>
+      </main>
+    </div>
+
+    <!-- Librerias locales en public/vendor -->
+    <script src="/public/vendor/leaflet/leaflet.js"></script>
+    <script src="/public/vendor/markercluster/leaflet.markercluster.js"></script>
+    <!-- Modulos desacoplados del visor -->
+    <script src="/public/js/bridge.js"></script>
+    <script src="/public/js/api-client.js"></script>
+    <script src="/public/js/map-config.js"></script>
+    <script src="/public/js/map-viewer.js"></script>
+  </body>
+</html>

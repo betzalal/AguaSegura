@@ -1,0 +1,141 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "iso": "BO", "nombre": "Bolivia" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-69.6, -10.9], [-65.3, -9.7], [-60.2, -13.6], [-57.5, -17.9],
+          [-58.0, -20.1], [-62.7, -22.2], [-67.8, -22.9], [-69.6, -17.5],
+          [-69.6, -10.9]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "iso": "PE", "nombre": "Perú" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-81.3, -4.5], [-75.2, -0.1], [-70.0, -4.2], [-68.7, -12.5],
+          [-69.6, -17.5], [-70.4, -18.3], [-76.2, -14.0], [-81.3, -4.5]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "iso": "CL", "nombre": "Chile" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-70.4, -17.5], [-67.0, -22.9], [-68.5, -34.0], [-71.5, -45.0],
+          [-67.0, -55.9], [-75.6, -52.0], [-74.0, -38.0], [-71.8, -30.0],
+          [-70.4, -17.5]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "iso": "AR", "nombre": "Argentina" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-67.0, -22.0], [-57.6, -25.3], [-53.6, -26.0], [-58.4, -34.0],
+          [-57.5, -38.0], [-65.0, -45.0], [-68.0, -55.0], [-73.0, -50.0],
+          [-70.0, -35.0], [-67.0, -22.0]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "iso": "BR", "nombre": "Brasil" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-73.9, -7.5], [-60.0, 5.2], [-50.0, 2.0], [-34.8, -7.0],
+          [-38.5, -13.0], [-43.2, -23.0], [-53.4, -33.7], [-57.6, -30.2],
+          [-58.0, -18.0], [-65.3, -9.7], [-73.9, -7.5]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "iso": "CO", "nombre": "Colombia" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-79.0, 1.5], [-77.0, 8.5], [-71.5, 12.4], [-67.0, 2.0],
+          [-70.0, -4.2], [-75.2, -0.1], [-79.0, 1.5]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "iso": "PY", "nombre": "Paraguay" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-62.6, -19.3], [-57.8, -19.9], [-54.3, -24.0], [-55.6, -27.4],
+          [-58.6, -27.3], [-62.6, -22.2], [-62.6, -19.3]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "iso": "UY", "nombre": "Uruguay" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-58.4, -30.1], [-53.1, -32.5], [-53.4, -34.0], [-56.2, -35.0],
+          [-58.4, -34.0], [-58.4, -30.1]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "iso": "EC", "nombre": "Ecuador" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-81.0, -4.8], [-80.0, 1.4], [-75.2, 0.0], [-75.4, -5.0],
+          [-81.0, -4.8]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "iso": "VE", "nombre": "Venezuela" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-73.3, 9.0], [-62.0, 11.0], [-59.8, 8.0], [-61.0, 4.0],
+          [-67.0, 1.0], [-72.5, 7.0], [-73.3, 9.0]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "iso": "GY", "nombre": "Guyana" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-61.3, 6.0], [-58.0, 8.5], [-56.5, 5.0], [-58.5, 1.2],
+          [-61.3, 6.0]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "iso": "SR", "nombre": "Surinam" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-58.0, 6.0], [-54.0, 6.0], [-54.2, 2.0], [-57.5, 2.0],
+          [-58.0, 6.0]
+        ]]
+      }
+    }
+  ]
+}

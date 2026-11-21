@@ -1,0 +1,25 @@
+# ============================================================================
+# ARCHIVO: public/.htaccess
+# PROPOSITO: Reglas para cPanel (Parte 2.7 del Documento Maestro):
+#            1. Redirección automática a HTTPS
+#            2. URLs limpias (/noticia/mi-historia -> php/noticia.php?slug=mi-historia)
+#            3. Sitemap XML dinámico
+# ============================================================================
+
+RewriteEngine On
+
+# Forzar HTTPS en producción
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# SEO para historias compartidas en WhatsApp/Facebook (Parte 0.5)
+RewriteRule ^noticia/([a-zA-Z0-9\-]+)/?$ /php/noticia.php?slug=$1 [L,QSA]
+
+# Sitemap XML
+RewriteRule ^sitemap\.xml$ /php/sitemap.php [L]
+
+# Permitir extensión limpia en páginas HTML
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}\.html -f
+RewriteRule ^([^\.]+)$ $1.html [NC,L]
+

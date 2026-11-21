@@ -1,0 +1,13 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/pages/faq.css
+ * PROPOSITO: CSS #2 exclusivo de faq.html + src/pages/faq.ts.
+ *            Estilos propios de la página de Preguntas Frecuentes.
+ * ============================================================================
+ */
+
+.as-faq-shell {
+  max-width: 860px;
+  margin: 0 auto;
+}
+

@@ -1,0 +1,14 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/pages/ia-aprobacion.css
+ * PROPOSITO: CSS #2 exclusivo de qqxassaxqq.html + src/pages/ia-aprobacion.ts.
+ *            Estilos propios de la sala oculta de revisión del corte semanal
+ *            de los miércoles.
+ * ============================================================================
+ */
+
+.as-ia-review-shell {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+

@@ -1,0 +1,372 @@
+openapi: 3.0.3
+info:
+  title: Agua Segura - Observatorio Global (Mapa, Ranking y API)
+  version: 1.0.0
+  description: >
+    Contrato único de API REST (fuente de verdad para Web en Vue y App en Flutter).
+    Nota importante sobre coordenadas:
+    - En respuestas GeoJSON (`geometry.coordinates`), el estándar RFC 7946 es `[longitud, latitud]`.
+    - En objetos de punto y Leaflet (`lat`, `lng`), el orden es `latitud`, `longitud`.
+servers:
+  - url: /api/v1
+    description: Servidor API v1
+
+paths:
+  /health:
+    get:
+      summary: Estado de salud del servicio
+      tags: [Operacion]
+      responses:
+        '200':
+          description: Servidor operativo
+          content:
+            application/json:
+              example:
+                estado: ok
+                servicio: agua-segura-mapa
+                entorno: development
+                modoDatos: mock_json
+                modoAuth: mock
+
+  /categories:
+    get:
+      summary: Lista las categorías o capas dinámicas del mapa (Proyectos, Políticas, Crisis, etc.)
+      tags: [Categorias]
+      responses:
+        '200':
+          description: Lista de categorías activas con conteo de puntos publicados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Category'
+
+  /ideas:
+    get:
+      summary: Lista las ideas o ejes temáticos evaluados en el ranking (-5 a +5)
+      tags: [Ideas]
+      responses:
+        '200':
+          description: Lista de ideas temáticas con sus pesos de ponderación
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Idea'
+
+  /countries:
+    get:
+      summary: Lista todos los países registrados y su estado de cobertura
+      tags: [Paises]
+      responses:
+        '200':
+          description: Lista de países
+
+  /countries/summary:
+    get:
+      summary: Conteo de proyectos, políticas y otras capas por país (para círculos del mapa)
+      tags: [Paises]
+      parameters:
+        - in: query
+          name: capa
+          schema:
+            type: string
+        - in: query
+          name: idea
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Resumen de conteos por país
+
+  /countries/geojson:
+    get:
+      summary: Polígonos GeoJSON de los países para validación de coordenadas y modo hero
+      tags: [Paises]
+      responses:
+        '200':
+          description: FeatureCollection GeoJSON
+
+  /countries/validate-coordinate:
+    get:
+      summary: Valida si una coordenada (lat, lng) cae dentro del territorio del país elegido
+      tags: [Paises]
+      parameters:
+        - in: query
+          name: iso
+          required: true
+          schema:
+            type: string
+            example: BO
+        - in: query
+          name: lat
+          required: true
+          schema:
+            type: number
+            example: -16.5
+        - in: query
+          name: lng
+          required: true
+          schema:
+            type: number
+            example: -68.15
+      responses:
+        '200':
+          description: Resultado de validación territorial
+
+  /countries/{iso}:
+    get:
+      summary: Ficha detallada de un país con cobertura y puntajes calculados por cada idea
+      tags: [Paises]
+      parameters:
+        - in: path
+          name: iso
+          required: true
+          schema:
+            type: string
+            example: BO
+      responses:
+        '200':
+          description: Ficha del país y desglose por idea
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /points:
+    get:
+      summary: Lista puntos publicados con filtros combinables y soporte GeoJSON
+      tags: [Puntos]
+      parameters:
+        - in: query
+          name: capa
+          schema:
+            type: string
+            example: proyectos
+        - in: query
+          name: idea
+          schema:
+            type: string
+            example: cosecha_lluvia
+        - in: query
+          name: pais
+          schema:
+            type: string
+            example: BO
+        - in: query
+          name: estado
+          schema:
+            type: string
+            example: en_ejecucion
+        - in: query
+          name: anio
+          schema:
+            type: string
+            example: '2025'
+        - in: query
+          name: bbox
+          description: 'Área visible: minLng,minLat,maxLng,maxLat'
+          schema:
+            type: string
+            example: '-70,-23,-57,-9'
+        - in: query
+          name: texto
+          schema:
+            type: string
+        - in: query
+          name: formato
+          schema:
+            type: string
+            enum: [json, geojson]
+            default: json
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 100
+      responses:
+        '200':
+          description: Lista paginada de puntos o FeatureCollection GeoJSON
+
+    post:
+      summary: Crea un nuevo punto en estado "borrador" (requiere rol autorizado y país asignado)
+      tags: [Puntos]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePointInput'
+      responses:
+        '201':
+          description: Punto creado como borrador
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /points/{id}:
+    get:
+      summary: Obtiene el detalle completo de un punto publicado y su noticia enlazada
+      tags: [Puntos]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            example: PRY-BO-0001
+      responses:
+        '200':
+          description: Detalle completo del punto
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /ranking:
+    get:
+      summary: Calcula el ranking comparativo (-5 a +5) por idea o general ponderado
+      tags: [Ranking]
+      parameters:
+        - in: query
+          name: idea
+          description: Slug de la idea (ej. cosecha_lluvia). Si se omite, devuelve el ranking general ponderado.
+          schema:
+            type: string
+            example: cosecha_lluvia
+      responses:
+        '200':
+          description: Tabla comparativa con tramos (-5 a -3, -2 a +2, +3 a +5), explicación y fila sin_datos
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    ErrorResponse:
+      description: Formato único de error de Agua Segura
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorContract'
+
+  schemas:
+    ErrorContract:
+      type: object
+      required: [error, mensaje, detalle]
+      properties:
+        error:
+          type: string
+          example: DATOS_INVALIDOS
+        mensaje:
+          type: string
+          example: Los datos enviados no cumplen con el formato requerido.
+        detalle:
+          nullable: true
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        nombre:
+          type: string
+        color:
+          type: string
+        icono:
+          type: string
+        total_puntos:
+          type: integer
+
+    Idea:
+      type: object
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        nombre:
+          type: string
+        peso:
+          type: number
+        total_puntos:
+          type: integer
+
+    CreatePointInput:
+      type: object
+      required:
+        - capa
+        - idea_id
+        - pais_iso
+        - ciudad
+        - lat
+        - lng
+        - titulo
+        - resumen
+        - promotor
+        - alcance
+        - estado
+        - fecha_inicio
+      properties:
+        capa:
+          type: string
+          example: proyectos
+        idea_id:
+          type: string
+          example: cosecha_lluvia
+        pais_iso:
+          type: string
+          example: BO
+        ciudad:
+          type: string
+          example: Cochabamba
+        lat:
+          type: number
+          example: -17.3895
+        lng:
+          type: number
+          example: -66.1568
+        titulo:
+          type: string
+          example: Sistema Comunitario de Captación Pluvial
+        resumen:
+          type: string
+          example: Implementación de cisternas comunitarias en zona periurbana.
+        promotor:
+          type: string
+          enum: [gobierno, ong, privado, academia, mixto]
+        alcance:
+          type: string
+          enum: [comunitario, local, regional, nacional]
+        estado:
+          type: string
+          enum: [planificado, en_ejecucion, finalizado, vigente, derogada, en_discusion]
+        fecha_inicio:
+          type: string
+          example: '2025-05-10'
+        resultados_verificados:
+          type: boolean
+          default: false

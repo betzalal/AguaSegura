@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es" class="as-ranking-html">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agua Segura · Comparador Regional (-5 a +5)</title>
+    <link rel="stylesheet" href="/public/css/map.css" />
+    <link rel="stylesheet" href="/public/css/ranking.css" />
+  </head>
+  <body class="as-ranking-page">
+    <!-- Barra superior (se oculta automaticamente cuando se llama con ?embed=1 desde Web o App Celular) -->
+    <header class="as-top-navbar">
+      <a href="/map.html" class="as-brand">
+        <span class="as-brand-logo">💧</span>
+        <span data-i18n="app_titulo">Agua Segura · Observatorio Hídrico</span>
+      </a>
+      <nav class="as-nav-links">
+        <a href="/map.html" class="as-nav-link" data-i18n="nav_mapa">Mapa Interactivo</a>
+        <a href="/picker.html" class="as-nav-link" data-i18n="nav_picker">Ubicar Proyecto</a>
+        <a href="/ranking.html" class="as-nav-link is-active" data-i18n="nav_ranking">Comparador Regional (-5 a +5)</a>
+      </nav>
+    </header>
+
+    <main class="as-ranking-container">
+      <!-- Controles de filtro: Fuente de Datos (Proyectos + Politicas) e Ideas Tematicas -->
+      <section id="ranking-controls-card" class="as-ranking-hero">
+        <div class="as-ranking-hero-top">
+          <div>
+            <h1 data-i18n="ranking_titulo">Espectro Regional de Gestión del Agua (-5 a +5)</h1>
+            <p data-i18n="ranking_subtitulo">
+              Alimentado automáticamente desde la base de datos de Proyectos y Políticas por país
+            </p>
+          </div>
+          <!-- Selector de fuente de datos: Proyectos + Politicas, Solo Proyectos, Solo Politicas -->
+          <div id="ranking-capa-tabs" class="as-capa-switch" role="group" aria-label="Fuente de datos">
+            <button type="button" class="as-capa-btn is-active" data-capa="todas">
+              ⚖️💧 Proyectos + Políticas
+            </button>
+            <button type="button" class="as-capa-btn" data-capa="proyectos">
+              💧 Solo Proyectos
+            </button>
+            <button type="button" class="as-capa-btn" data-capa="politicas">
+              ⚖️ Solo Políticas
+            </button>
+          </div>
+        </div>
+
+        <div id="ranking-idea-pills" class="as-idea-pills"></div>
+      </section>
+
+      <!-- Espectro estilo Ground News (-5 a +5) con banderas circulares -->
+      <section class="as-spectrum-card">
+        <div class="as-spectrum-header">
+          <div>
+            <h2 id="ranking-active-idea-title">Cargando comparador...</h2>
+            <p id="ranking-active-idea-desc"></p>
+          </div>
+          <div id="ranking-db-counters" class="as-db-counters"></div>
+        </div>
+
+        <!-- Barra resumen de 3 tramos estilo Ground News -->
+        <div id="ground-news-summary-bar"></div>
+
+        <!-- 11 columnas (-5 a +5) con las banderas circulares -->
+        <div id="ranking-scale-slots" class="as-scale-grid"></div>
+
+        <!-- Fila separada en gris para paises con cobertura "sin_datos" -->
+        <div class="as-nodata-box">
+          <div class="as-nodata-info">
+            <h3 data-i18n="ranking_sin_datos_titulo">Países sin cobertura de datos aún (En relevamiento)</h3>
+            <p data-i18n="ranking_sin_datos_desc">
+              Estos países no reciben puntaje negativo (-5); se muestran en gris hasta completar su carga inicial.
+            </p>
+          </div>
+          <div id="ranking-sin-datos-list" class="as-nodata-flags"></div>
+        </div>
+      </section>
+
+      <!-- Panel de explicacion: Proyectos y Politicas de la BD que sostienen el puntaje del pais -->
+      <section class="as-evidence-section">
+        <div id="ranking-evidence-panel"></div>
+      </section>
+    </main>
+
+    <script src="/public/js/bridge.js"></script>
+    <script src="/public/js/api-client.js"></script>
+    <script src="/public/js/map-config.js"></script>
+    <script src="/public/js/ranking-ui.js"></script>
+  </body>
+</html>

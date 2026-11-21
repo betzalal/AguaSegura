@@ -1,0 +1,20 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/pages/nosotros.css
+ * PROPOSITO: CSS #2 exclusivo de nosotros.html + src/pages/nosotros.ts.
+ *            Estilos propios de la página institucional Nosotros.
+ * ============================================================================
+ */
+
+.as-about-values-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+@media (max-width: 960px) {
+  .as-about-values-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

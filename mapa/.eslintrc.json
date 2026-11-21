@@ -1,0 +1,18 @@
+{
+  "env": {
+    "node": true,
+    "es2022": true,
+    "jest": true,
+    "browser": true
+  },
+  "ignorePatterns": ["src/public/vendor/**"],
+  "extends": ["eslint:recommended"],
+  "parserOptions": {
+    "ecmaVersion": "latest",
+    "sourceType": "commonjs"
+  },
+  "rules": {
+    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_|^next$" }],
+    "no-console": "off"
+  }
+}

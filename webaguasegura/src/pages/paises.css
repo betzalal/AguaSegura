@@ -1,0 +1,155 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/pages/paises.css
+ * PROPOSITO: CSS #2 exclusivo de paises.html + src/pages/paises.ts.
+ *            Contiene únicamente los estilos propios de la página Países:
+ *            - Barra horizontal fija de todas las banderas de Sudamérica
+ *              debajo del menú superior (.as-flags-jump-bar).
+ *            - Tarjeta del Informe Semanal de la IA de los miércoles.
+ *            - Tarjetas de diagnóstico y soluciones país por país.
+ * ============================================================================
+ */
+
+.as-flags-jump-bar {
+  background: var(--color-blanco);
+  border-bottom: 1px solid var(--color-borde);
+  padding: 0.65rem 0;
+  position: static;
+}
+
+.as-flags-jump-bar__inner {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.as-flags-jump-bar__label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-azul-profundo);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.as-flags-jump-bar__list {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.as-flag-jump-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.34rem 0.68rem;
+  border-radius: 999px;
+  background: var(--color-blanco-hueso);
+  border: 1px solid var(--color-borde);
+  text-decoration: none;
+  color: var(--color-azul-profundo);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.as-flag-jump-item:hover {
+  background: var(--color-azul-profundo);
+  color: var(--color-blanco);
+  border-color: var(--color-azul-profundo);
+  transform: translateY(-1px);
+}
+
+.as-flag-jump-item__img {
+  width: 20px;
+  height: 14px;
+  border-radius: 2px;
+  object-fit: cover;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.as-country-solution-card {
+  padding: 1.65rem;
+}
+
+.as-country-solution-card.is-jump-highlighted {
+  border-color: var(--color-verde-agua);
+  box-shadow: 0 0 0 4px rgba(10, 143, 122, 0.25), var(--shadow-lg);
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.as-country-solution-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.as-country-evidence-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  text-decoration: none;
+  background: var(--color-blanco-hueso);
+  border: 1px solid var(--color-borde);
+  color: var(--color-azul-profundo);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.as-country-evidence-pill:hover {
+  border-color: var(--color-verde-agua);
+  background: var(--color-verde-agua-suave);
+}
+
+.as-ai-weekly-report-card {
+  background: var(--color-blanco);
+  border: 2px solid var(--color-verde-agua);
+  border-radius: var(--radius-lg);
+  padding: 2.25rem;
+  box-shadow: var(--shadow-md);
+}
+
+.as-ai-weekly-report-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.as-ai-weekly-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  min-width: 260px;
+}
+
+.as-ai-weekly-stat {
+  background: var(--color-blanco-hueso);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.85rem;
+  text-align: center;
+}
+
+.as-ai-weekly-stat strong {
+  display: block;
+  font-size: 1.35rem;
+  color: var(--color-azul-profundo);
+}
+
+.as-ai-weekly-stat span {
+  font-size: 0.74rem;
+  color: var(--color-texto-secundario);
+}
+

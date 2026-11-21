@@ -1,0 +1,15 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/pages/panel.css
+ * PROPOSITO: CSS #2 exclusivo de panel.html + src/pages/panel.ts.
+ *            Estilos propios del Panel Editorial de Colaboradores y Editores.
+ * ============================================================================
+ */
+
+.as-panel-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+

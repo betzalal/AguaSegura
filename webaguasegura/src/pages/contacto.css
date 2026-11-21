@@ -1,0 +1,13 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/pages/contacto.css
+ * PROPOSITO: CSS #2 exclusivo de contacto.html + src/pages/contacto.ts.
+ *            Estilos propios de la página de Contacto y reportes.
+ * ============================================================================
+ */
+
+.as-contact-shell {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+

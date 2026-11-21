@@ -1,0 +1,42 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C credentials & secrets
+firebase-credentials.json
+.env
+*.env
+
+# SQLite / Database
+# (Descomenta la siguiente linea si prefieres que la base local no se suba)
+# *.sqlite3
+# db.sqlite3
+
+# Media files
+media/
+media_root/
+
+# Editor / OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Distribution / packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+*.zip

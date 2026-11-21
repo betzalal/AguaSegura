@@ -1,0 +1,14 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/pages/quienes-son-parte.css
+ * PROPOSITO: CSS #2 exclusivo de quienes-son-parte.html + src/pages/quienes-son-parte.ts.
+ *            Estilos propios del directorio de aliados, empresas y gobiernos.
+ * ============================================================================
+ */
+
+.as-partner-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+

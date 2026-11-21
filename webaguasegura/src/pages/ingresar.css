@@ -1,0 +1,13 @@
+/**
+ * ============================================================================
+ * ARCHIVO: src/pages/ingresar.css
+ * PROPOSITO: CSS #2 exclusivo de ingresar.html + src/pages/ingresar.ts.
+ *            Estilos propios de la vista de acceso, registro y prueba de roles.
+ * ============================================================================
+ */
+
+.as-auth-box {
+  max-width: 520px;
+  margin: 0 auto;
+}
+

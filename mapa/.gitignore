@@ -1,0 +1,28 @@
+# Dependencias
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Variables de entorno reales (nunca subir al repositorio)
+.env
+.env.local
+.env.production
+
+# Logs de PM2 y aplicacion
+logs/
+*.log
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Pruebas y cobertura
+coverage/
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
