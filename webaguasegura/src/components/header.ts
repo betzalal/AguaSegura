@@ -14,26 +14,58 @@ import { ETIQUETAS_ROL, puedeAccederAlPanel } from '../core/roles';
 import { escaparTexto } from '../core/firebase';
 
 export function renderLogoSvg(size = 42): string {
+  const src = size <= 44 ? '/logos/logo-peque.png' : '/logos/logo-grande.png';
   return `
-    <svg class="as-brand__logo" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <defs>
-        <linearGradient id="asHeartGrad" x1="8" y1="8" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#0B1F33"/>
-          <stop offset="55%" stop-color="#0A8F7A"/>
-          <stop offset="100%" stop-color="#3FB8D4"/>
-        </linearGradient>
-      </defs>
-      <path d="M32 56C32 56 8 41.2 8 22.5C8 13.8 14.9 8 22.4 8C27.1 8 30.3 10.5 32 13.5C33.7 10.5 36.9 8 41.6 8C49.1 8 56 13.8 56 22.5C56 41.2 32 56 32 56Z" fill="url(#asHeartGrad)"/>
-      <path d="M32 18C32 18 22 30.2 22 36.5C22 42 26.5 46.5 32 46.5C37.5 46.5 42 42 42 36.5C42 30.2 32 18 32 18Z" fill="#F7F9F8"/>
-      <path d="M28 37.5C28 39.8 29.8 41.6 32 41.6" stroke="#0A8F7A" stroke-width="2.5" stroke-linecap="round"/>
-    </svg>
+    <img
+      src="${src}"
+      alt="Agua Segura"
+      class="as-brand__logo"
+      width="${size}"
+      height="${size}"
+      style="width:${size}px;height:${size}px;object-fit:contain;"
+    />
   `;
+}
+
+export function renderBrandConLetras(height = 42): string {
+  return `
+    <img
+      src="/logos/logoconletras.png"
+      alt="Agua Segura"
+      class="as-brand__logo-full"
+      style="height:${height}px;width:auto;object-fit:contain;display:block;"
+    />
+  `;
+}
+
+function inyectarFaviconsOficiales(): void {
+  if (typeof document === 'undefined' || !document.head) return;
+  if (document.getElementById('as-official-favicon')) return;
+
+  const links: { id?: string; rel: string; href: string; type?: string; sizes?: string }[] = [
+    { id: 'as-official-favicon', rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+    { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' },
+    { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/favicon-16x16.png' },
+    { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
+    { rel: 'manifest', href: '/site.webmanifest' }
+  ];
+
+  links.forEach((cfg) => {
+    const linkEl = document.createElement('link');
+    if (cfg.id) linkEl.id = cfg.id;
+    linkEl.rel = cfg.rel;
+    linkEl.href = cfg.href;
+    if (cfg.type) linkEl.type = cfg.type;
+    if (cfg.sizes) linkEl.setAttribute('sizes', cfg.sizes);
+    document.head.appendChild(linkEl);
+  });
 }
 
 export function montarHeader(
   paginaActiva: string,
   opciones: { ocultarHastaScroll?: boolean } = {}
 ): void {
+  inyectarFaviconsOficiales();
   const { ocultarHastaScroll = false } = opciones;
   const contenedor = document.getElementById('app-header');
   if (!contenedor) return;
@@ -48,9 +80,7 @@ export function montarHeader(
       { id: 'inicio', label: 'Inicio', href: '/index.html' },
       { id: 'mapa', label: 'Mapa', href: '/mapa.html' },
       { id: 'paises', label: 'Países', href: '/paises.html' },
-      { id: 'nosotros', label: 'Nosotros', href: '/nosotros.html' },
       { id: 'noticias', label: 'Noticias', href: '/noticias.html' },
-      { id: 'biblioteca', label: 'Biblioteca', href: '/biblioteca.html' },
       { id: 'quienes', label: 'Quiénes son parte', href: '/quienes-son-parte.html' }
     ];
 
@@ -110,8 +140,7 @@ export function montarHeader(
       <header class="as-header ${ocultarHastaScroll ? 'as-header--reveal-on-scroll' : ''} ${scrolledClass}" id="site-header">
         <div class="as-container as-header__inner">
           <a href="/index.html" class="as-brand" aria-label="Agua Segura - Inicio">
-            ${renderLogoSvg(42)}
-            <span class="as-brand__text">AGUA <span>SEGURA</span></span>
+            ${renderBrandConLetras(42)}
           </a>
 
           <nav class="as-nav" aria-label="Navegación principal">

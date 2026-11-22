@@ -15,6 +15,9 @@ RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 # SEO para historias compartidas en WhatsApp/Facebook (Parte 0.5)
 RewriteRule ^noticia/([a-zA-Z0-9\-]+)/?$ /php/noticia.php?slug=$1 [L,QSA]
 
+# Ruta limpia para Noticias+ (explorador y buscador de noticias)
+RewriteRule ^noticias\+?/?$ /noticias-plus.html [L,QSA]
+
 # Sitemap XML
 RewriteRule ^sitemap\.xml$ /php/sitemap.php [L]
 

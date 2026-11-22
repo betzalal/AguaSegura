@@ -168,6 +168,16 @@ export interface Noticia {
   estadoPublicacion: EstadoPublicacion;
 }
 
+export interface ComentarioNoticia {
+  id: string;
+  noticiaSlug: string;
+  autorNombre: string;
+  autorInstitucion: string;
+  paisIso: string;
+  texto: string;
+  creadoEn: string;
+}
+
 export interface PuntoMapa {
   id: string;
   capa: 'proyectos' | 'politicas';
@@ -218,6 +228,11 @@ export interface AdopcionHistorial {
   fecha: string;
 }
 
+export interface DetalleLibroBiblioteca {
+  etiqueta: string;
+  texto: string;
+}
+
 export interface DocumentoBiblioteca {
   id: string;
   titulo: string;
@@ -228,6 +243,9 @@ export interface DocumentoBiblioteca {
   fechaExacta: string;
   tema: string; // 'metodos' | 'familia' | 'comunidad' | 'ciudad' | 'trabajo' | ideaId
   resumen: string;
+  cuerpoLibro?: string;
+  imagenFondo?: string;
+  detallesRectangulos?: DetalleLibroBiblioteca[];
   archivoUrl?: string;
   enlaceExterno?: string;
   fuente: string;
@@ -325,6 +343,8 @@ export interface ConfigSitio {
   versionMapa: number;
   urlServicioMapaVps: string; // ej. http://localhost:3000 en dev o https://mapa.aguasegura.org en prod
   usarIframeVps: boolean;
+  videoFondoBibliotecaUrl?: string;
+  posterFondoBibliotecaUrl?: string;
   cifrasHero: {
     valor: string;
     descripcion: string;

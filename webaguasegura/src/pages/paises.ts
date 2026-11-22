@@ -142,10 +142,9 @@ function renderTarjetaDiagnosticoPais(diag: DiagnosticoPaisIA): string {
       <!-- Proyectos y Políticas registrados en este país -->
       <div style="border-top:1px solid var(--color-borde);padding-top:0.9rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;">
         <div style="display:flex;flex-wrap:wrap;gap:0.5rem;flex:1;">
-          ${
-            itemsEvidenciaHtml ||
-            `<span style="font-size:0.84rem;color:var(--color-texto-secundario);">Sin políticas ni proyectos verificados aún en este país. <a href="/panel.html" style="font-weight:700;color:var(--color-verde-agua);">Cargar el primero →</a></span>`
-          }
+          ${itemsEvidenciaHtml ||
+    `<span style="font-size:0.84rem;color:var(--color-texto-secundario);">Sin políticas ni proyectos verificados aún en este país. <a href="/panel.html" style="font-weight:700;color:var(--color-verde-agua);">Cargar el primero →</a></span>`
+    }
         </div>
         <a href="/mapa.html?pais=${encodeURIComponent(diag.paisIso)}" class="as-btn as-btn--secondary as-btn--sm">
           📍 Ver ${escaparTexto(diag.paisNombre)} en el mapa
@@ -172,7 +171,7 @@ async function verificarEstadoApiRanking(badgeEl: HTMLElement | null): Promise<v
   } catch {
     // Continúa con los datos sincronizados en la base de datos local
   }
-  badgeEl.innerHTML = `<span class="as-live-dot"></span> Datos sincronizados con Base de Datos Agua Segura (API /api/v1/ranking lista)`;
+
 }
 
 function inicializarPaises(): void {
@@ -183,7 +182,12 @@ function inicializarPaises(): void {
   if (!mainEl) return;
 
   const informePublicado = obtenerInformePublicadoIA();
-  const paises = obtenerPaises();
+  const paises = [...obtenerPaises()].sort((a, b) =>
+    a.nombre.localeCompare(b.nombre, 'es')
+  );
+  const hojaDeRutaOrdenada = [...informePublicado.hojaDeRutaPorPais].sort((a, b) =>
+    a.paisNombre.localeCompare(b.paisNombre, 'es')
+  );
 
   let ideaActiva = 'cosecha_lluvia';
   let filtroPaisIso = 'TODOS';
@@ -194,8 +198,8 @@ function inicializarPaises(): void {
         <span class="as-flags-jump-bar__label">Ir directo a:</span>
         <div class="as-flags-jump-bar__list" id="top-flags-jump-list">
           ${paises
-            .map(
-              (p) => `
+      .map(
+        (p) => `
               <a
                 href="#pais-datos-${escaparTexto(p.iso2)}"
                 class="as-flag-jump-item"
@@ -206,8 +210,8 @@ function inicializarPaises(): void {
                 <span class="as-flag-jump-item__name">${escaparTexto(p.nombre)}</span>
               </a>
             `
-            )
-            .join('')}
+      )
+      .join('')}
         </div>
       </div>
     </nav>
@@ -219,14 +223,6 @@ function inicializarPaises(): void {
     <!-- CABECERA EJECUTIVA DE PAÍSES -->
     <section class="as-page-hero" style="background:var(--color-azul-profundo);color:var(--color-blanco);padding:3.25rem 0 2.75rem;">
       <div class="as-container">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:0.85rem;">
-          <span class="as-eyebrow" style="color:var(--color-cian-proyectos);margin:0;">
-            INTELIGENCIA HÍDRICA Y COMPARACIÓN REGIONAL · CORTE DE LOS MIÉRCOLES
-          </span>
-          <span class="as-live-indicator" id="paises-api-status">
-            <span class="as-live-dot"></span> Sincronizando barra comparativa...
-          </span>
-        </div>
         <h1 style="color:var(--color-blanco);font-size:clamp(2rem, 3.6vw, 3rem);max-width:920px;">
           Países: Qué está pasando, qué significa la comparación y cómo cada nación puede lograrlo
         </h1>
@@ -280,8 +276,8 @@ function inicializarPaises(): void {
               </h3>
               <div class="as-story-body" style="font-size:0.98rem;">
                 ${informePublicado.panoramaMundialYSudamericano
-                  .map((p) => `<p>${escaparTexto(p)}</p>`)
-                  .join('')}
+      .map((p) => `<p>${escaparTexto(p)}</p>`)
+      .join('')}
               </div>
             </div>
 
@@ -291,8 +287,8 @@ function inicializarPaises(): void {
               </h3>
               <div class="as-story-body" style="font-size:0.98rem;">
                 ${informePublicado.analisisComparacionRegional
-                  .map((p) => `<p>${escaparTexto(p)}</p>`)
-                  .join('')}
+      .map((p) => `<p>${escaparTexto(p)}</p>`)
+      .join('')}
               </div>
 
               <div style="margin-top:1.25rem;padding:1.15rem;border-radius:var(--radius-md);background:var(--color-azul-profundo);color:var(--color-blanco);">
@@ -358,9 +354,9 @@ function inicializarPaises(): void {
       <div class="as-container">
         <!-- Barra analítica regional (Top Países, Proyectos vs Políticas, Línea Temporal) -->
         ${renderPanelAnaliticasIniciativas({
-          tituloSeccion: 'Panorama Regional de Iniciativas',
-          subtituloSeccion: 'Distribución acumulada de proyectos, leyes vigentes y evolución temporal en Sudamérica.'
-        })}
+        tituloSeccion: 'Panorama Regional de Iniciativas',
+        subtituloSeccion: 'Distribución acumulada de proyectos, leyes vigentes y evolución temporal en Sudamérica.'
+      })}
 
         <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1.25rem;margin-bottom:2rem;margin-top:2.5rem;padding-top:2rem;border-top:1px solid var(--color-borde);">
           <div>
@@ -376,20 +372,20 @@ function inicializarPaises(): void {
               🌎 Todos (${paises.length})
             </button>
             ${paises
-              .map((p) =>
-                renderChipPais({
-                  iso2: p.iso2,
-                  mostrarNombre: true,
-                  activo: false,
-                  dataAttr: `data-filter-pais="${p.iso2}"`
-                })
-              )
-              .join('')}
+      .map((p) =>
+        renderChipPais({
+          iso2: p.iso2,
+          mostrarNombre: true,
+          activo: false,
+          dataAttr: `data-filter-pais="${p.iso2}"`
+        })
+      )
+      .join('')}
           </div>
         </div>
 
         <div id="paises-cards-container" style="display:flex;flex-direction:column;gap:1.5rem;">
-          ${informePublicado.hojaDeRutaPorPais.map((d) => renderTarjetaDiagnosticoPais(d)).join('')}
+          ${hojaDeRutaOrdenada.map((d) => renderTarjetaDiagnosticoPais(d)).join('')}
         </div>
       </div>
     </section>
@@ -425,8 +421,8 @@ function inicializarPaises(): void {
 
     const listaFiltrada =
       filtroPaisIso === 'TODOS'
-        ? informePublicado.hojaDeRutaPorPais
-        : informePublicado.hojaDeRutaPorPais.filter((d) => d.paisIso === filtroPaisIso);
+        ? hojaDeRutaOrdenada
+        : hojaDeRutaOrdenada.filter((d) => d.paisIso === filtroPaisIso);
 
     cardsContainer.innerHTML = listaFiltrada.map((d) => renderTarjetaDiagnosticoPais(d)).join('');
   });
@@ -447,7 +443,7 @@ function inicializarPaises(): void {
       filterBar?.querySelectorAll('[data-filter-pais]').forEach((el) => {
         el.classList.toggle('is-active', el.getAttribute('data-filter-pais') === 'TODOS');
       });
-      cardsContainer.innerHTML = informePublicado.hojaDeRutaPorPais
+      cardsContainer.innerHTML = hojaDeRutaOrdenada
         .map((d) => renderTarjetaDiagnosticoPais(d))
         .join('');
     }

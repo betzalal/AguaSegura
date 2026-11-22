@@ -22,7 +22,7 @@ import {
   registrarOrganizacion,
   obtenerPaises
 } from '../core/db';
-import { escaparTexto } from '../core/firebase';
+import { escaparTexto, sanitizarUrlSegura } from '../core/firebase';
 
 function inicializarQuienesSonParte(): void {
   montarHeader('quienes');
@@ -226,7 +226,7 @@ function inicializarQuienesSonParte(): void {
           </div>
           <div style="border-top:1px solid var(--color-borde);padding-top:0.85rem;display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:0.78rem;color:var(--color-texto-secundario);">${escaparTexto(o.contacto)}</span>
-            <a href="${escaparTexto(o.web)}" target="_blank" rel="noopener" style="font-size:0.84rem;font-weight:700;">
+            <a href="${sanitizarUrlSegura(o.web)}" target="_blank" rel="noopener noreferrer" style="font-size:0.84rem;font-weight:700;">
               Visitar web ↗
             </a>
           </div>

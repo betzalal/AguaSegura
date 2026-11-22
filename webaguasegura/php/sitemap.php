@@ -11,15 +11,21 @@ header('Content-Type: application/xml; charset=utf-8');
 $base = 'https://aguasegura.org';
 $paginas = [
     '',
+    '/bienvenida.html',
     '/mapa.html',
+    '/paises.html',
     '/nosotros.html',
     '/noticias.html',
+    '/noticias-plus.html',
+    '/buscar.html',
     '/biblioteca.html',
     '/quienes-son-parte.html',
     '/contacto.html',
     '/faq.html',
     '/terminos.html',
-    '/privacidad.html'
+    '/privacidad.html',
+    '/cookies.html',
+    '/moderacion.html'
 ];
 
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";

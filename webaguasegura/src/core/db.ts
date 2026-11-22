@@ -27,7 +27,8 @@ import {
   ConfigSitio,
   AvisoRecienteHero,
   NivelAdopcion,
-  CategoriaHidrica
+  CategoriaHidrica,
+  ComentarioNoticia
 } from './tipos';
 
 import {
@@ -94,7 +95,15 @@ export function obtenerAuditoria(): RegistroAuditoria[] {
 }
 
 export function obtenerConfigSitio(): ConfigSitio {
-  return leerColeccion<ConfigSitio>('config_sitio', CONFIG_SITIO_INICIAL);
+  const cfg = leerColeccion<ConfigSitio>('config_sitio', CONFIG_SITIO_INICIAL);
+  if (
+    !cfg.videoFondoBibliotecaUrl ||
+    cfg.videoFondoBibliotecaUrl.includes('mixkit.co')
+  ) {
+    cfg.videoFondoBibliotecaUrl = CONFIG_SITIO_INICIAL.videoFondoBibliotecaUrl;
+    guardarColeccion('config_sitio', cfg);
+  }
+  return cfg;
 }
 
 export function actualizarConfigSitio(parcial: Partial<ConfigSitio>): ConfigSitio {
@@ -801,6 +810,16 @@ export function obtenerBiblioteca(filtros: {
     (d) => d.estadoPublicacion === 'publicado'
   );
 
+  // Enriquecemos registros guardados en localStorage previo con los nuevos campos de la semilla (imagenFondo, detallesRectangulos, cuerpoLibro)
+  lista = lista.map((doc) => {
+    const seedMatch = BIBLIOTECA_INICIAL.find((s) => s.id === doc.id || s.slug === doc.slug);
+    if (!seedMatch) return doc;
+    return {
+      ...doc,
+      ...seedMatch
+    };
+  });
+
   if (filtros.tipo) lista = lista.filter((d) => d.tipo === filtros.tipo);
   if (filtros.paisIso) lista = lista.filter((d) => d.paisIso.toUpperCase() === filtros.paisIso!.toUpperCase());
   if (filtros.tema) {
@@ -820,6 +839,11 @@ export function obtenerBiblioteca(filtros: {
   }
 
   return lista.sort((a, b) => b.anio - a.anio);
+}
+
+export function obtenerDocumentoBibliotecaPorSlug(slug: string): DocumentoBiblioteca | undefined {
+  const todos = obtenerBiblioteca();
+  return todos.find((d) => d.slug === slug) || todos[0];
 }
 
 export function crearDocumentoBiblioteca(
@@ -1068,4 +1092,93 @@ export function guardarUsuarios(usuarios: Usuario[]): void {
 export function obtenerAvisosHero(): AvisoRecienteHero[] {
   return leerColeccion<AvisoRecienteHero[]>('avisos_hero', AVISOS_HERO_INICIALES);
 }
+
+const COMENTARIOS_SEMILLA_POR_DEFECTO: Omit<ComentarioNoticia, 'id' | 'noticiaSlug'>[] = [
+  {
+    autorNombre: 'Ing. Carlos Aramayo',
+    autorInstitucion: 'Red Agua Bolivia · Cochabamba',
+    paisIso: 'BO',
+    texto: 'Excelente documentación técnica. En las escuelas del Valle Alto comprobamos que el mantenimiento preventivo del primer filtro pluvial antes de noviembre duplica la vida útil del reservorio.',
+    creadoEn: '2026-03-14T14:20:00Z'
+  },
+  {
+    autorNombre: 'Dra. Mariana Paredes',
+    autorInstitucion: 'Observatorio Andino de Cuencas',
+    paisIso: 'PE',
+    texto: 'Esta articulación entre normativa nacional e infraestructura comunitaria es exactamente lo que permite escalar los pilotos locales a política pública sostenible.',
+    creadoEn: '2026-03-13T09:45:00Z'
+  },
+  {
+    autorNombre: 'Sebastián Valdivia',
+    autorInstitucion: 'Consorcio Hídrico del Norte',
+    paisIso: 'CL',
+    texto: 'Muy valioso contar con las fuentes oficiales y los datos de beneficiarios para poder presentar este caso ante nuestro concejo municipal.',
+    creadoEn: '2026-03-11T17:10:00Z'
+  }
+];
+
+export function obtenerComentariosNoticia(noticiaSlug: string): ComentarioNoticia[] {
+  const todos = leerColeccion<ComentarioNoticia[]>('comentarios_noticias', []);
+  const propios = todos.filter((c) => c.noticiaSlug === noticiaSlug);
+  if (propios.length > 0) return propios;
+
+  return COMENTARIOS_SEMILLA_POR_DEFECTO.map((c, idx) => ({
+    ...c,
+    id: `com-seed-${noticiaSlug}-${idx}`,
+    noticiaSlug
+  }));
+}
+
+export function agregarComentarioNoticia(datos: {
+  noticiaSlug: string;
+  autorNombre: string;
+  autorInstitucion?: string;
+  paisIso: string;
+  texto: string;
+}): ComentarioNoticia {
+  const todos = leerColeccion<ComentarioNoticia[]>('comentarios_noticias', []);
+  const yaTiene = todos.some((c) => c.noticiaSlug === datos.noticiaSlug);
+  if (!yaTiene) {
+    COMENTARIOS_SEMILLA_POR_DEFECTO.forEach((c, idx) => {
+      todos.push({
+        ...c,
+        id: `com-seed-${datos.noticiaSlug}-${idx}`,
+        noticiaSlug: datos.noticiaSlug
+      });
+    });
+  }
+
+  const nuevo: ComentarioNoticia = {
+    id: `com-${Date.now()}`,
+    noticiaSlug: datos.noticiaSlug,
+    autorNombre: datos.autorNombre.trim() || 'Ciudadano Agua Segura',
+    autorInstitucion: datos.autorInstitucion?.trim() || 'Comunidad Agua Segura',
+    paisIso: (datos.paisIso || 'BO').toUpperCase(),
+    texto: datos.texto.trim(),
+    creadoEn: new Date().toISOString()
+  };
+
+  todos.unshift(nuevo);
+  guardarColeccion('comentarios_noticias', todos);
+  return nuevo;
+}
+
+export function toggleNoticiaGuardada(noticiaSlug: string): boolean {
+  const guardadas = leerColeccion<string[]>('noticias_guardadas', []);
+  const idx = guardadas.indexOf(noticiaSlug);
+  if (idx >= 0) {
+    guardadas.splice(idx, 1);
+    guardarColeccion('noticias_guardadas', guardadas);
+    return false;
+  }
+  guardadas.push(noticiaSlug);
+  guardarColeccion('noticias_guardadas', guardadas);
+  return true;
+}
+
+export function esNoticiaGuardada(noticiaSlug: string): boolean {
+  const guardadas = leerColeccion<string[]>('noticias_guardadas', []);
+  return guardadas.includes(noticiaSlug);
+}
+
 

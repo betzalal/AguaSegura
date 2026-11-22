@@ -1,34 +1,799 @@
 /**
  * ============================================================================
  * ARCHIVO: src/pages/biblioteca.css
- * PROPOSITO: CSS #2 exclusivo de biblioteca.html + src/pages/biblioteca.ts.
- *            Estilos propios de la Biblioteca del Agua y su vista de Línea de
- *            Tiempo (.as-timeline).
+ * PROPOSITO: Estilos exclusivos de biblioteca.html + src/pages/biblioteca.ts.
+ *            - VISTA 1: Mosaico de 10x3 cuadrados sobre el video de YouTube.
+ *            - VISTA 2 (CUANDO ABRIMOS UN LIBRO - 5 PARTES EN UNA SOLA PÁGINA):
+ *              * Parte 1: Imagen de fondo con amplio espacio libre arriba (~22vh)
+ *                como en el ejemplo Nexterra (Imagen 2).
+ *              * Parte 2: Panel borroso encima con el autor en letras pequeñas
+ *                y el nombre del libro o proyecto.
+ *              * Parte 3: Rectángulos de tamaño esbelto y compacto (no gordos),
+ *                1 o 3 según las fases de la base de datos.
+ *              * Parte 4: Barra "Continuar a la lectura" con regla graduada que
+ *                se queda fija arriba cuando el menú desaparece al bajar y
+ *                avanza mostrando cuánto se leyó y cuánto falta por leer (Imagen 3).
+ *              * Parte 5: El libro centrado con su título, imagen y texto, y a
+ *                la DERECHA acompañando al lector en todo el camino: autor,
+ *                nombre del libro, institución, país y botón "Descargarlo".
  * ============================================================================
  */
 
-.as-timeline {
-  position: relative;
-  padding-left: 2rem;
-  border-left: 3px solid var(--color-verde-agua);
+body:has(.as-bib-viewport) {
+  background-color: #0b1819;
+}
+
+body:has(.as-bib-viewport) .as-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+/* Cuando el lector baja a leer el libro, el menú superior se oculta hacia arriba
+   para que la barra Parte 4 ("Continuar a la lectura" + progreso) quede fija arriba */
+body.is-reading-book-scrolled .as-header {
+  transform: translateY(-105%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   VISTA 1: ESCENARIO CON AMPLIO ESPACIO ARRIBA + 10x3 CUADRADOS ABAJO
+   ========================================================================== */
+.as-bib-viewport {
+  width: 100%;
+  min-height: calc(100vh - 76px);
+  background-color: #0b1819;
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
-}
-
-.as-timeline__item {
+  justify-content: space-between;
+  overflow: hidden;
   position: relative;
 }
 
-.as-timeline__dot {
-  position: absolute;
-  left: -2.55rem;
-  top: 0.35rem;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--color-verde-agua);
-  border: 3px solid var(--color-blanco);
-  box-shadow: 0 0 0 2px var(--color-verde-agua);
+.as-bib-viewport[hidden],
+.as-bib-book-open-page[hidden] {
+  display: none !important;
 }
 
+.as-bib-top-banner {
+  flex: 1 1 auto;
+  min-height: 34vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3.25rem 1.5rem 2.85rem;
+  text-align: center;
+  background: linear-gradient(180deg, #091516 0%, #0c1a1c 100%);
+  z-index: 5;
+}
+
+.as-bib-eyebrow {
+  display: inline-block;
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  color: rgba(214, 232, 220, 0.72);
+  margin-bottom: 0.9rem;
+}
+
+.as-bib-hero-title {
+  font-family: var(--font-ui);
+  font-size: clamp(2.1rem, 3.6vw, 3.4rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: #79eb54;
+  margin: 0 auto;
+  max-width: 820px;
+}
+
+.as-bib-video-stage {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  overflow: hidden;
+  background-color: #102325;
+}
+
+.as-bib-yt-cover {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.as-bib-yt-iframe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 120vw;
+  height: 67.5vw;
+  min-height: 135%;
+  min-width: 120%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border: 0;
+}
+
+.as-bib-bg-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+
+.as-bib-video-fallback-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(63, 184, 212, 0.28) 0%, rgba(11, 24, 25, 0.85) 75%),
+    url('/mock/img-cuenca-1.svg') center/cover no-repeat;
+}
+
+.as-bib-tiles-grid {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+
+.as-bib-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: transparent;
+  padding: 0.9rem 0.95rem;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition:
+    background-color 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    backdrop-filter 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    -webkit-backdrop-filter 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s ease,
+    border-color 0.8s ease,
+    box-shadow 0.8s ease;
+}
+
+.as-bib-tile__glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: all 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.as-bib-tile.is-mirror {
+  background-color: rgba(12, 26, 28, 0.04);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+}
+
+.as-bib-tile.is-mirror:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.as-bib-tile.is-blurred {
+  background-color: rgba(210, 220, 212, 0.22);
+  backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+}
+
+.as-bib-tile.is-open {
+  background-color: #d6e3cf;
+  color: #0e1c17;
+  border-color: rgba(255, 255, 255, 0.35);
+  border-radius: 6px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+  z-index: 4;
+}
+
+.as-bib-tile.is-open.is-accent-lime {
+  background-color: #79eb54;
+  color: #0a170e;
+}
+
+.as-bib-tile__content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.as-bib-tile.is-open .as-bib-tile__content,
+.as-bib-tile:hover .as-bib-tile__content {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.as-bib-tile:not(.is-open):hover {
+  background-color: rgba(15, 31, 33, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #ffffff;
+}
+
+.as-bib-tile__plus {
+  align-self: flex-end;
+  font-size: 1.15rem;
+  font-weight: 300;
+  line-height: 1;
+  opacity: 0.75;
+}
+
+.as-bib-tile__bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.as-bib-tile__country {
+  font-family: var(--font-ui);
+  font-size: 0.58rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.78;
+}
+
+.as-bib-tile__title {
+  font-family: var(--font-ui);
+  font-size: clamp(0.68rem, 0.78vw, 0.84rem);
+  font-weight: 600;
+  line-height: 1.22;
+  color: inherit;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   VISTA 2 (LIBRO ABIERTO): LAS 5 PARTES EN UNA SOLA PÁGINA CONTINUA
+   ========================================================================== */
+.as-bib-book-open-page {
+  width: 100%;
+  background-color: #ffffff;
+  color: #161f27;
+}
+
+/* --------------------------------------------------------------------------
+   PARTE 1: LA IMAGEN DE FONDO QUE SE ADUEÑA DEL PRIMER PANTALLAZO JUNTO CON PARTES 2, 3 Y 4
+            (Exactamente calc(100vh - 76px - 62px) + 62px de la Parte 4 = 100% de la ventana,
+            dejando el libro blanco Parte 5 completamente abajo).
+   -------------------------------------------------------------------------- */
+.as-bib-hero-part1 {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 138px);
+  min-height: 540px;
+  padding: 1.5rem 2.25rem 0;
+  background-color: #172a24;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.as-bib-hero-part1__bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  filter: saturate(1.06) brightness(0.92);
+  transition: background-image 0.4s ease;
+}
+
+.as-bib-hero-part1__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 22, 18, 0.14) 0%,
+    rgba(14, 30, 24, 0.32) 32%,
+    rgba(12, 26, 22, 0.68) 100%
+  );
+}
+
+/* Espacio libre arriba para que la Parte 1 (imagen) luzca amplia */
+.as-bib-hero-part1__top-space {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 1360px;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+
+.as-bib-back-mosaic-top {
+  background: rgba(12, 24, 20, 0.65);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.as-bib-back-mosaic-top:hover {
+  background: #79eb54;
+  color: #09180d;
+  border-color: #79eb54;
+}
+
+/* --------------------------------------------------------------------------
+   PARTE 2: PANEL BORROSO AMPLIO QUE OCUPA LA MITAD INFERIOR DE LA PANTALLA
+            (Se une por abajo con la Parte 4 para que en el primer pantallazo se
+            vean como una sola tarjeta y al hacer scroll la Parte 4 siga al lector)
+   -------------------------------------------------------------------------- */
+.as-bib-glass-part2 {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 1360px;
+  flex: 0 0 auto;
+  background: rgba(38, 60, 44, 0.62);
+  backdrop-filter: blur(22px) saturate(1.18);
+  -webkit-backdrop-filter: blur(22px) saturate(1.18);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: none;
+  border-radius: 14px 14px 0 0;
+  padding: 2.15rem 3.25rem 1.45rem;
+  color: #ffffff;
+  box-shadow: 0 -12px 45px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.as-bib-glass-part2__author-row {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  margin-bottom: 1rem;
+}
+
+.as-bib-glass-part2__author {
+  font-family: var(--font-ui);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(235, 245, 238, 0.85);
+  white-space: nowrap;
+}
+
+.as-bib-glass-part2__rule {
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.as-bib-glass-part2__title {
+  font-family: var(--font-ui);
+  font-size: clamp(2rem, 3.2vw, 2.95rem);
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.13;
+  letter-spacing: -0.02em;
+  margin: 0 0 1.65rem;
+  max-width: 920px;
+}
+
+/* --------------------------------------------------------------------------
+   PARTE 3: LOS RECTÁNGULOS DENTRO DEL PANEL BORROSO (PROPORCIÓN EXACTA DEL EJEMPLO)
+   -------------------------------------------------------------------------- */
+.as-bib-milestones-dots {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 1.15rem;
+  padding: 0.35rem 0;
+}
+
+.as-bib-milestones-dots--count-1 {
+  grid-template-columns: minmax(0, 420px);
+}
+
+.as-bib-milestones-dots::before {
+  content: '';
+  position: absolute;
+  left: -3.25rem;
+  right: -3.25rem;
+  top: 50%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.16);
+  z-index: 1;
+}
+
+.as-bib-milestone-dot-wrap {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+}
+
+.as-bib-milestone-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #79eb54;
+  box-shadow: 0 0 0 6px rgba(121, 235, 84, 0.18), 0 0 16px #79eb54;
+}
+
+.as-bib-rectangles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.as-bib-rectangles-grid--count-1 {
+  grid-template-columns: minmax(0, 420px);
+}
+
+.as-bib-rectangles-grid--count-2 {
+  grid-template-columns: repeat(2, minmax(0, 420px));
+}
+
+.as-bib-detail-rect {
+  border-radius: 8px;
+  padding: 1.25rem 1.45rem;
+  min-height: 122px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+  animation: asBibRectRiseUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--rect-delay, 0ms);
+}
+
+@keyframes asBibRectRiseUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.as-bib-detail-rect.is-bone {
+  background-color: #eef3ed;
+  color: #102019;
+}
+
+.as-bib-detail-rect.is-lime {
+  background-color: #79eb54;
+  color: #0b190f;
+}
+
+.as-bib-detail-rect.is-dark {
+  background-color: #0e1d1f;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.as-bib-detail-rect__heading {
+  font-family: var(--font-ui);
+  font-size: 1.12rem;
+  font-weight: 600;
+  color: inherit;
+  margin: 0;
+}
+
+.as-bib-detail-rect__text {
+  font-size: 0.81rem;
+  line-height: 1.48;
+  color: inherit;
+  opacity: 0.88;
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   PARTE 4: BARRA "CONTINUAR A LA LECTURA" QUE CIERRA EL PRIMER PANTALLAZO Y
+            AL BAJAR SIGUE AL LECTOR EN TODA LA LECTURA (position: sticky; top: 0)
+   -------------------------------------------------------------------------- */
+.as-bib-sticky-part4 {
+  position: sticky;
+  top: 0;
+  z-index: 1200;
+  width: 100%;
+  height: 62px;
+  background: linear-gradient(90deg, #1b3027 0%, #274336 50%, #192b24 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(11, 31, 51, 0.2);
+  padding: 0 2.25rem;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 10px 26px rgba(9, 20, 16, 0.26);
+}
+
+.as-bib-sticky-part4__inner {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 3.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.as-bib-continue-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  background-color: #79eb54;
+  color: #09180d;
+  border: none;
+  border-radius: 7px;
+  padding: 0.55rem 1.15rem;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(121, 235, 84, 0.28);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.as-bib-continue-pill:hover {
+  background-color: #8ff26e;
+  transform: translateX(2px);
+}
+
+.as-bib-continue-pill__arrows {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.as-bib-ruler-progress-track {
+  position: relative;
+  flex: 1;
+  height: 16px;
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.as-bib-ruler-progress-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, rgba(121, 235, 84, 0.45) 0%, rgba(121, 235, 84, 0.92) 100%);
+  border-right: 2px solid #79eb54;
+  transition: width 0.15s ease-out;
+  z-index: 1;
+}
+
+.as-bib-ruler-ticks {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 12px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.36) 0px,
+    rgba(255, 255, 255, 0.36) 1px,
+    transparent 1px,
+    transparent 7px
+  );
+}
+
+.as-bib-progress-remaining {
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #d6e8dc;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   PARTE 5: EL LIBRO CENTRADO + BARRA DERECHA ACOMPAÑANDO AL LECTOR EN TODO EL CAMINO
+   -------------------------------------------------------------------------- */
+.as-bib-book-part5 {
+  background-color: #ffffff;
+  padding: 2.85rem 1.5rem 5rem;
+}
+
+.as-bib-book-part5__grid {
+  max-width: 1380px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 680px) 1fr;
+  column-gap: 3.5rem;
+  align-items: start;
+}
+
+.as-bib-book-part5__main {
+  grid-column: 2;
+  width: 100%;
+}
+
+.as-bib-book-part5__title {
+  font-family: var(--font-titulos);
+  font-size: clamp(2.2rem, 3.5vw, 3.25rem);
+  font-weight: 500;
+  line-height: 1.13;
+  letter-spacing: -0.02em;
+  color: #12181f;
+  margin-bottom: 1.75rem;
+}
+
+.as-bib-book-part5__figure {
+  margin: 0 0 2.25rem;
+}
+
+.as-bib-book-part5__img {
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  border-radius: 16px;
+  background: #eef3f5;
+}
+
+.as-bib-book-part5__body {
+  color: #232f3a;
+}
+
+/* Columna Derecha Sticky (Acompaña al lector en todo el camino con Nombre del libro, Autor, País y Descargarlo) */
+.as-bib-book-part5__sidebar {
+  grid-column: 3;
+  justify-self: start;
+  width: 100%;
+  max-width: 210px;
+  position: sticky;
+  top: 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  padding-top: 0.35rem;
+}
+
+.as-bib-sidebar-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.as-bib-sidebar-item__title {
+  font-family: var(--font-titulos);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #12181f;
+  line-height: 1.26;
+}
+
+.as-bib-sidebar-item__sub {
+  font-size: 0.71rem;
+  color: #7b8792;
+  line-height: 1.3;
+}
+
+.as-bib-sidebar-item__chip .as-chip-pais {
+  font-size: 0.72rem;
+  padding: 0.18rem 0.5rem;
+  gap: 0.3rem;
+}
+
+.as-bib-sidebar-item__chip .as-chip-pais__flag {
+  width: 14px;
+  height: 10px;
+}
+
+.as-bib-sidebar-download-wrap {
+  padding-top: 0.35rem;
+}
+
+.as-bib-sidebar-download-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background-color: #12181f;
+  color: #ffffff;
+  padding: 0.55rem 1.2rem;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(18, 24, 31, 0.18);
+  transition: all 0.2s ease;
+}
+
+.as-bib-sidebar-download-btn:hover {
+  background-color: var(--color-verde-agua);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   RESPONSIVE PARA TABLETS Y MÓVILES
+   ========================================================================== */
+@media (max-width: 1120px) {
+  .as-bib-book-part5__grid {
+    grid-template-columns: minmax(0, 680px) 210px;
+    justify-content: center;
+    column-gap: 2.5rem;
+  }
+  .as-bib-book-part5__main {
+    grid-column: 1;
+  }
+  .as-bib-book-part5__sidebar {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 960px) {
+  .as-bib-rectangles-grid {
+    grid-template-columns: 1fr;
+  }
+  .as-bib-milestones-dots {
+    display: none;
+  }
+  .as-bib-book-part5__grid {
+    grid-template-columns: minmax(0, 680px);
+    justify-content: center;
+    row-gap: 2rem;
+  }
+  .as-bib-book-part5__main,
+  .as-bib-book-part5__sidebar {
+    grid-column: 1;
+    max-width: 100%;
+  }
+  .as-bib-book-part5__sidebar {
+    position: static;
+    background: #f4f5f6;
+    padding: 1.25rem;
+    border-radius: 14px;
+  }
+}
+
+@media (max-width: 720px) {
+  .as-bib-tiles-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+  .as-bib-tile:nth-child(n + 16) {
+    display: none;
+  }
+  .as-bib-glass-part2 {
+    padding: 1.5rem 1.25rem;
+  }
+}

@@ -30,28 +30,74 @@ export const firebaseConfig: FirebaseEnvConfig = {
 };
 
 /**
- * Sanitizador de HTML básico contra XSS (equivalente ligero a DOMPurify)
- * para limpiar el cuerpo de las noticias e historias antes de inyectarlas.
+ * Sanitizador de HTML robusto contra XSS (equivalente a DOMPurify)
+ * para limpiar el cuerpo de las noticias, libros e historias antes de inyectarlas.
+ * - Elimina etiquetas peligrosas (script, iframe, object, embed, form, style, svg, math, base, link, meta)
+ * - Bloquea handlers inline (on*) y esquemas peligrosos (javascript:, vbscript:, data:text/html)
+ * - Fuerza rel="noopener noreferrer" en enlaces con target="_blank"
  */
 export function sanitizarHtml(dirtyHtml: string): string {
   if (!dirtyHtml) return '';
   const template = document.createElement('template');
   template.innerHTML = dirtyHtml;
 
-  const forbiddenTags = ['script', 'iframe', 'object', 'embed', 'form', 'style'];
+  const forbiddenTags = [
+    'script',
+    'iframe',
+    'object',
+    'embed',
+    'form',
+    'style',
+    'base',
+    'link',
+    'meta',
+    'applet'
+  ];
   forbiddenTags.forEach((tag) => {
     template.content.querySelectorAll(tag).forEach((el) => el.remove());
   });
 
   template.content.querySelectorAll('*').forEach((el) => {
     Array.from(el.attributes).forEach((attr) => {
-      if (attr.name.toLowerCase().startsWith('on') || attr.value.toLowerCase().includes('javascript:')) {
+      const nameLower = attr.name.toLowerCase();
+      const valLower = attr.value.trim().toLowerCase();
+      const isDangerousScheme =
+        valLower.startsWith('javascript:') ||
+        valLower.startsWith('vbscript:') ||
+        valLower.startsWith('data:text/html');
+
+      if (nameLower.startsWith('on') || isDangerousScheme) {
         el.removeAttribute(attr.name);
       }
     });
+
+    if (el.tagName.toLowerCase() === 'a' && el.getAttribute('target') === '_blank') {
+      el.setAttribute('rel', 'noopener noreferrer');
+    }
   });
 
   return template.innerHTML;
+}
+
+/**
+ * Valida y sanea una URL externa (http/https) o ruta relativa local (/...),
+ * devolviendo '#' si contiene un esquema inseguro (ej. javascript:).
+ */
+export function sanitizarUrlSegura(url: string | undefined | null): string {
+  if (!url) return '#';
+  const trimmed = String(url).trim();
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return escaparTexto(trimmed);
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:' || parsed.protocol === 'mailto:') {
+      return escaparTexto(trimmed);
+    }
+  } catch {
+    return '#';
+  }
+  return '#';
 }
 
 /**

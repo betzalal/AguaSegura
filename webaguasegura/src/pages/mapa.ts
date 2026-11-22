@@ -365,11 +365,17 @@ function inicializarPaginaMapa(): void {
     }
   });
 
-  // Escuchar eventos salientes de bridge.js desde el iframe VPS (abrir_historia)
+  // Escuchar eventos salientes de bridge.js desde el iframe VPS (abrir_historia) con validación de origen
   window.addEventListener('message', (event) => {
+    try {
+      const vpsOrigin = new URL(configSitio.urlServicioMapaVps).origin;
+      if (event.origin !== window.location.origin && event.origin !== vpsOrigin) return;
+    } catch {
+      if (event.origin !== window.location.origin) return;
+    }
     const msg = event.data;
     if (!msg || msg.source !== 'agua-segura-visor') return;
-    if (msg.type === 'abrir_historia' && msg.payload?.noticia_slug) {
+    if (msg.type === 'abrir_historia' && typeof msg.payload?.noticia_slug === 'string') {
       window.location.href = `/noticia.html?slug=${encodeURIComponent(msg.payload.noticia_slug)}`;
     }
   });

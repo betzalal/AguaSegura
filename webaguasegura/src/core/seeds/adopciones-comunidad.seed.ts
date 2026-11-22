@@ -299,6 +299,37 @@ export const BIBLIOTECA_INICIAL: DocumentoBiblioteca[] = [
     fechaExacta: '2026-02-10',
     tema: 'comunidad',
     resumen: 'Guía paso a paso para dimensionar techos de captación, instalar filtros de primeras aguas y construir cisternas de ferrocemento de bajo costo.',
+    imagenFondo: '/mock/img-cosecha-1.svg',
+    detallesRectangulos: [
+      {
+        etiqueta: '2026 – 2030',
+        texto: 'Se inicia todo el proyecto, dimensionamiento de techos escolares y se alista todo para la construcción.'
+      },
+      {
+        etiqueta: '2030',
+        texto: 'Se tienen las lagunas y cisternas de ferrocemento funcionando para toda la población escolar.'
+      },
+      {
+        etiqueta: '2033',
+        texto: 'Se termina la construcción de las lagunas artificiales subterráneas y recarga acuífera fase 3.'
+      }
+    ],
+    cuerpoLibro: `
+      <p class="lead">Este manual técnico reúne la experiencia de campo acumulada en escuelas periurbanas y comunidades rurales, donde la cosecha de agua de lluvia garantiza autonomía hídrica durante los ocho meses secos del año.</p>
+      <h3>1. Cálculo del potencial de captación pluvial</h3>
+      <p>Todo techo limpio de calamina, teja o losa es una microcuenca lista para operar. Para estimar el volumen anual capturable se multiplica el área del techo por la precipitación anual local y por un coeficiente de escorrentía de 0.85.</p>
+      <p>Un techo escolar estándar de 400 m² en una zona de 550 mm anuales permite cosechar más de 187.000 litros de agua segura cada temporada de lluvias, cubriendo baterías sanitarias, lavado de manos y riego del huerto escolar.</p>
+      <blockquote>"Cada milímetro de lluvia que cae sobre un metro cuadrado de techo equivale a un litro de agua que puede almacenarse para la escuela o perderse por escorrentía."</blockquote>
+      <h3>2. Sistema interceptor de primeras aguas</h3>
+      <p>Los primeros 1.5 milímetros de cada lluvia lavan el polvo y hojas depositadas sobre la cubierta. El manual detalla cómo ensamblar con tubería PVC un desviador automático que bloquea el paso de esa primera agua hacia la cisterna principal.</p>
+      <p>Una vez lleno el tubo interceptor, una bola flotante sella la cámara de descarte y desvía automáticamente el flujo limpio hacia el filtro de grava, arena sílice y carbón activado.</p>
+      <h3>3. Cisternas de ferrocemento de 52.000 litros</h3>
+      <p>A diferencia del hormigón armado tradicional, el ferrocemento emplea malla electrosoldada, alambre tejido y mortero rico en cemento, reduciendo los costos hasta en un 45% y permitiendo levantar el reservorio en 12 jornadas comunitarias.</p>
+      <p>El curado húmedo durante los primeros 14 días y el enlucido interior impermeable garantizan una estructura monolítica libre de fisuras con una vida útil superior a los 35 años.</p>
+      <h3>4. Gobernanza escolar y mantenimiento anual</h3>
+      <p>Cada unidad educativa conforma su Brigada del Agua integrada por docentes, estudiantes y padres de familia. Antes del inicio de la época de lluvias en octubre, la brigada limpia canaletas, purga la válvula inferior del interceptor y verifica la cubierta protectora del reservorio.</p>
+      <p>Al finalizar este recorrido técnico, puedes descargar el plano constructivo completo y la lista de materiales desde el botón lateral para replicarlo en tu municipio.</p>
+    `,
     archivoUrl: '/mock/estudio-demo.pdf',
     fuente: 'Red Agua Bolivia / Agua Segura',
     etiquetas: ['cosecha_lluvia', 'comunidad', 'metodos', 'cisternas'],
@@ -318,6 +349,26 @@ export const BIBLIOTECA_INICIAL: DocumentoBiblioteca[] = [
     fechaExacta: '2025-11-18',
     tema: 'familia',
     resumen: 'Comparativa técnica de biofiltros de arena lenta, carbón activado, velas cerámicas y desinfección solar para hogares rurales y urbanos.',
+    imagenFondo: '/mock/img-filtro-1.svg',
+    detallesRectangulos: [
+      {
+        etiqueta: 'Detalle Único · Biofiltración Familiar',
+        texto: 'Comparativa verificada de remoción microbiológica (99.4%) mediante arena sílice, carbón activado granulado y velas cerámicas.'
+      }
+    ],
+    cuerpoLibro: `
+      <p class="lead">Obtener agua microbiológicamente segura en el punto de consumo es la barrera sanitaria más efectiva para proteger la salud infantil y reducir el gasto familiar en agua embotellada o combustible para hervir agua.</p>
+      <h3>1. Biofiltros de arena lenta y capa biológica</h3>
+      <p>El filtro de arena de flujo intermitente opera mediante cuatro zonas hidráulicas y una biopelícula superficial que consume patógenos, combinada con arena fina lavada y grava de soporte.</p>
+      <p>Su mantenimiento requiere únicamente un raspado superficial húmedo cada vez que el caudal disminuye, sin necesidad de electricidad ni repuestos importados.</p>
+      <blockquote>"La combinación de arena sílice graduada con una etapa posterior de carbón activado elimina tanto turbidez y bacterias como olores, cloro residual y compuestos orgánicos."</blockquote>
+      <h3>2. Selección y lavado de los medios filtrantes</h3>
+      <p>La eficacia del biofiltro depende de la granulometría de la arena (0.15 a 0.35 mm) y del lavado previo hasta obtener agua completamente cristalina. Abajo se colocan dos capas de grava graduada que impiden la migración de granos finos hacia el tubo difusor de salida.</p>
+      <h3>3. Protocolo de mantenimiento en el hogar</h3>
+      <p>Esta guía incluye las tablas ilustradas de limpieza quincenal, pruebas sencillas de turbidez y recomendaciones de almacenamiento seguro en recipientes cerrados con grifo para evitar la recontaminación dentro de la vivienda.</p>
+      <h3>4. Resultados verificados en comunidades</h3>
+      <p>En las 500 familias monitoreadas en la Chiquitanía y el Chaco, la incidencia de enfermedades gastrointestinales disminuyó en un 68% tras los primeros seis meses de uso continuo del biofiltro familiar.</p>
+    `,
     archivoUrl: '/mock/estudio-demo.pdf',
     fuente: 'Instituto de Salud Hídrica / Sawalife',
     etiquetas: ['filtracion_domestica', 'familia', 'metodos', 'salud'],
@@ -337,6 +388,28 @@ export const BIBLIOTECA_INICIAL: DocumentoBiblioteca[] = [
     fechaExacta: '2025-05-20',
     tema: 'ciudad',
     resumen: 'Texto comparado de la legislación peruana MERESE, fondos de agua en Ecuador y protección de páramos en Colombia para gobiernos municipales.',
+    imagenFondo: '/mock/img-cuenca-1.svg',
+    detallesRectangulos: [
+      {
+        etiqueta: '2014 – 2018 · Marco Legal',
+        texto: 'Promulgación de la Ley N° 30215 en Perú y creación de los primeros fideicomisos tarifarios para conservar cabeceras de cuenca.'
+      },
+      {
+        etiqueta: '2019 – 2023 · Qochas y Páramos',
+        texto: 'Escalamiento regional de siembra y cosecha de agua en Cusco, Quito y Bogotá con participación directa de comunidades altoandinas.'
+      },
+      {
+        etiqueta: '2024 – 2026 · Modelo Regional',
+        texto: 'Consolidación de directivas para que cualquier municipio sudamericano vincule un porcentaje de su tarifa a infraestructura natural.'
+      }
+    ],
+    cuerpoLibro: `
+      <p class="lead">Este compendio legislativo reúne y compara las tres normativas más avanzadas de Sudamérica para financiar la protección de las fuentes naturales de agua: el mecanismo MERESE del Perú, los Fideicomisos de Agua de Ecuador y la Ley de Páramos de Colombia.</p>
+      <h3>1. Cómo funciona la retribución hídrica en la tarifa</h3>
+      <p>El principio jurídico y económico es directo: las ciudades e industrias ubicadas en la cuenca baja destinan entre el 1% y el 3% de la recaudación tarifaria a un fondo intangible dedicado exclusivamente a financiar acciones de restauración hidrológica en la cuenca alta (cierre de pastoreo en bofedales, construcción de qochas, reforestación con especies nativas y monitoreo comunitario).</p>
+      <h3>2. Plantillas de ordenanza municipal listas para adaptar</h3>
+      <p>En los anexos del libro se incluyen borradores jurídicos adaptables para gobiernos departamentales, provinciales y municipales que deseen crear su propio fondo de protección de cabeceras hídricas sin depender de largos procesos legislativos nacionales.</p>
+    `,
     archivoUrl: '/mock/estudio-demo.pdf',
     fuente: 'Observatorio Legislativo Agua Segura',
     etiquetas: ['gestion_cuencas', 'ciudad', 'politicas', 'MERESE'],
@@ -356,6 +429,28 @@ export const BIBLIOTECA_INICIAL: DocumentoBiblioteca[] = [
     fechaExacta: '2026-01-30',
     tema: 'trabajo',
     resumen: 'Metodología para auditar el consumo en oficinas e industrias, implementar reúso de aguas grises e integrar metas de neutralidad hídrica.',
+    imagenFondo: '/mock/img-saneamiento-1.svg',
+    detallesRectangulos: [
+      {
+        etiqueta: 'Paso 01 · Auditoría de Huella',
+        texto: 'Medición por telemetría del consumo directo e indirecto en procesos productivos, sanitarios y áreas verdes.'
+      },
+      {
+        etiqueta: 'Paso 02 · Reúso de Aguas Grises',
+        texto: 'Separación y tratamiento in situ conforme a estándares de la Ley N° 21.075 para recirculación del 65% del caudal.'
+      },
+      {
+        etiqueta: 'Paso 03 · Neutralidad Hídrica',
+        texto: 'Compensación verificada apadrinando sistemas de agua segura en escuelas y comunidades de la misma cuenca.'
+      }
+    ],
+    cuerpoLibro: `
+      <p class="lead">Basado en la experiencia de las biofactorías del Norte Grande de Chile y la Ley N° 21.075 de Aguas Grises, este protocolo guía a empresas, parques industriales, hoteles y edificios públicos hacia la regeneración y recirculación del agua.</p>
+      <h3>1. Diagnóstico y balance hídrico por sectores</h3>
+      <p>El primer capítulo establece los indicadores de consumo específico por trabajador o por tonelada producida, permitiendo detectar fugas ocultas y pérdidas por evaporación en torres de enfriamiento y riego ornamental.</p>
+      <h3>2. Ingeniería de reúso en edificaciones</h3>
+      <p>Se detallan los diagramas de doble red hidráulica y los trenes de tratamiento compacto (filtración por membranas, biofiltros aireados y desinfección UV) que permiten reutilizar el agua de lavamanos y duchas en fluxómetros, limpieza y riego sin riesgo sanitario.</p>
+    `,
     archivoUrl: '/mock/estudio-demo.pdf',
     fuente: 'Agua Segura Consultoría',
     etiquetas: ['reuso_aguas', 'trabajo', 'metodos', 'huella_hidrica'],
@@ -375,6 +470,21 @@ export const BIBLIOTECA_INICIAL: DocumentoBiblioteca[] = [
     fechaExacta: '2000-04-10',
     tema: 'comunidad',
     resumen: 'Memoria histórica del movimiento ciudadano en Bolivia que sentó las bases para la Declaración de la ONU de 2010 sobre el derecho humano al agua potable y el saneamiento.',
+    imagenFondo: '/mock/img-politica-1.svg',
+    detallesRectangulos: [
+      {
+        etiqueta: 'Abril 2000 · Hito Sudamericano',
+        texto: 'Defensa de los sistemas comunitarios de agua y cooperativas vecinales que inspiró el reconocimiento constitucional e internacional del derecho al agua.'
+      }
+    ],
+    cuerpoLibro: `
+      <p class="lead">En abril del año 2000, la ciudad y los valles de Cochabamba protagonizaron uno de los acontecimientos más trascendentales en la historia mundial de la gobernanza hídrica: la defensa ciudadana de las fuentes comunitarias, pozos cooperativos y usos consuetudinarios del agua.</p>
+      <h3>1. Los comités de agua y la gestión participativa</h3>
+      <p>Este documento histórico analiza cómo los regantes del Valle Central y los comités de agua potable de la zona sur habían construido durante décadas su propia infraestructura autogestionada, y cómo su articulación pacífica logró modificar la Ley N° 2029 para proteger la gestión social del recurso.</p>
+      <h3>2. De Cochabamba a la Resolución 64/292 de las Naciones Unidas</h3>
+      <p>Diez años después, el 28 de julio de 2010, la Asamblea General de las Naciones Unidas reconoció explícitamente el derecho humano al agua y al saneamiento, reafirmando que el acceso a agua limpia y segura es indispensable para la realización de todos los derechos humanos.</p>
+    `,
+    archivoUrl: '/mock/estudio-demo.pdf',
     fuente: 'Archivo Histórico del Agua en Sudamérica',
     etiquetas: ['hito', 'derecho_humano', 'comunidad', 'BO'],
     relacionados: [],
@@ -391,6 +501,29 @@ export const BIBLIOTECA_INICIAL: DocumentoBiblioteca[] = [
     fechaExacta: '2013-09-17',
     tema: 'metodos',
     resumen: 'Promulgación de la política federal que escaló la construcción comunitaria de más de un millón de cisternas de agua de lluvia.',
+    imagenFondo: '/mock/img-cosecha-1.svg',
+    detallesRectangulos: [
+      {
+        etiqueta: '1999 – 2003 · Nacimiento ASA',
+        texto: 'La Articulación del Semiárido Brasileño diseña la cisterna de placas de cemento de 16.000 litros junto a familias rurales.'
+      },
+      {
+        etiqueta: '2003 – 2013 · Escala de 1 Millón',
+        texto: 'Despliegue masivo en nueve estados del Nordeste demostrando reducción del 70% en enfermedades de origen hídrico.'
+      },
+      {
+        etiqueta: '2013 – Hoy · Ley Federal 12.873',
+        texto: 'Blindaje legislativo del programa e incorporación de cisternas productivas de 52.000 litros para soberanía alimentaria.'
+      }
+    ],
+    cuerpoLibro: `
+      <p class="lead">La historia del Programa Un Millón de Cisternas (P1MC) en el semiárido de Brasil demuestra cómo una tecnología social nacida desde las organizaciones comunitarias puede transformarse en política de Estado de alcance continental.</p>
+      <h3>1. De la emergencia de los camiones cisterna a la autonomía</h3>
+      <p>Durante más de un siglo, las sequías cíclicas del Nordeste brasileño se atendían con distribución de agua en camiones cisterna (carros-pipa) de alto costo y baja calidad sanitaria. La construcción de cisternas cilíndricas de placas prefabricadas de cemento conectadas al techo de cada vivienda cambió para siempre la relación de las familias con su territorio.</p>
+      <h3>2. Segunda agua: Cisternas para producir alimentos</h3>
+      <p>Una vez garantizada el agua de beber ("primera agua"), la Ley Federal N° 12.873 impulsó la "segunda agua": reservorios de 52.000 litros, barreiros trincheira y bombas populares que permiten a cada familia mantener una huerta diversificada y animales menores durante toda la estación seca.</p>
+    `,
+    archivoUrl: '/mock/estudio-demo.pdf',
     fuente: 'Archivo Histórico del Agua en Sudamérica',
     etiquetas: ['hito', 'cosecha_lluvia', 'metodos', 'BR'],
     relacionados: [

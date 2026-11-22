@@ -38,8 +38,8 @@ function inicializarNosotros(): void {
     <!-- BLOQUE 1: CÓMO NACE AGUA SEGURA -->
     <section class="as-section as-section--dark" style="padding:4.5rem 0;">
       <div class="as-container">
-        <div style="max-width:820px;">
-          <span class="as-eyebrow">QUIÉNES SOMOS</span>
+        <div style="max-width:860px;margin:0 auto;text-align:center;">
+          <span class="as-eyebrow" style="justify-content:center;">QUIÉNES SOMOS</span>
           <h1>Agua Segura surge con una misión</h1>
           <p style="margin-top:1.15rem;font-size:1.15rem;color:rgba(255,255,255,0.88);line-height:1.75;">
             Nace para ser un punto de referencia que monitorea la situación mundial del agua. En un contexto de cambio climático, los desafíos para asegurar este recurso vital crecen cada año. Nuestra iniciativa busca explorar y compartir soluciones innovadoras para garantizar agua segura en todos los ámbitos: desde el hogar hasta las comunidades y los lugares de trabajo. Nos inspira la necesidad de prepararnos para los desafíos que vienen y de asegurar que nadie se quede sin acceso a lo esencial.

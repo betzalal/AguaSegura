@@ -282,7 +282,7 @@ async function inicializarHome(): Promise<void> {
         <div class="as-country-matrix-card" id="donde-esta-tu-pais">
           <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1.5rem;">
             <div>
-              <span class="as-eyebrow"</span>
+              <span class="as-eyebrow">MATRIZ NACIONAL DE SOLUCIONES</span>
               <h2>¿Dónde está tu país?</h2>
               <p style="color:var(--color-texto-secundario);max-width:640px;margin-top:0.35rem;">
                 Elige tu país y mira, idea por idea, en qué punto está. Toda la información es generada por proyectos y politicas realizadas en los ultimos 50 años.
@@ -347,13 +347,6 @@ async function inicializarHome(): Promise<void> {
   if (heroMapEl) {
     montarMapa(heroMapEl, { modo: 'hero' });
   }
-
-  // Botón para repetir efecto agua desde el bloque de acciones bajo cifras
-  const btnRepetirAgua = document.getElementById('btn-stats-repetir-agua');
-  btnRepetirAgua?.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    window.dispatchEvent(new CustomEvent('aguasegura:repetir-efecto-agua'));
-  });
 
   // Interacción con el selector de Ideas del Panel Ground News (Pantalla A)
   const spectrumContainer = document.getElementById('home-spectrum-container');

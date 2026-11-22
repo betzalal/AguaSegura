@@ -12,6 +12,10 @@ export default defineConfig({
             req.url = req.url.replace('/bienvenida', '/bienvenida.html');
           } else if (req.url === '/buscar' || req.url?.startsWith('/buscar?')) {
             req.url = req.url.replace('/buscar', '/buscar.html');
+          } else if (req.url === '/noticias+' || req.url?.startsWith('/noticias+?')) {
+            req.url = req.url.replace('/noticias+', '/noticias-plus.html');
+          } else if (req.url === '/noticias-plus' || req.url?.startsWith('/noticias-plus?')) {
+            req.url = req.url.replace('/noticias-plus', '/noticias-plus.html');
           }
           next();
         });
@@ -29,6 +33,7 @@ export default defineConfig({
         iaAprobacion: 'ia-aprobacion.html',
         nosotros: 'nosotros.html',
         noticias: 'noticias.html',
+        noticiasPlus: 'noticias-plus.html',
         buscar: 'buscar.html',
         noticia: 'noticia.html',
         biblioteca: 'biblioteca.html',

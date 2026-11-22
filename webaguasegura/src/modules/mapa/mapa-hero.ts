@@ -217,7 +217,6 @@ export async function montarMapaHero(contenedor: HTMLElement): Promise<void> {
 
   const introOverlay = contenedor.querySelector('#seismic-intro-overlay') as HTMLElement | null;
   const meltBox = contenedor.querySelector('#seismic-intro-melt-box') as HTMLElement | null;
-  const toggleTitleBtn = contenedor.querySelector('#seismic-toggle-title-btn') as HTMLButtonElement | null;
   const pointsLayer = contenedor.querySelector('#seismic-points-layer') as HTMLElement | null;
 
   const turbEl = contenedor.querySelector('#hero-water-turbulence') as SVGFETurbulenceElement | null;
@@ -312,7 +311,6 @@ export async function montarMapaHero(contenedor: HTMLElement): Promise<void> {
     }, 1800);
   };
 
-  toggleTitleBtn?.addEventListener('click', repetirEfecto);
   window.addEventListener('aguasegura:repetir-efecto-agua', repetirEfecto);
 
   if (!pointsLayer || colaSismica.length === 0) return;

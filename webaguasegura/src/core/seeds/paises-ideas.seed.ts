@@ -12,6 +12,8 @@ export const CONFIG_SITIO_INICIAL: ConfigSitio = {
   versionMapa: 3,
   urlServicioMapaVps: 'http://localhost:3000',
   usarIframeVps: false,
+  videoFondoBibliotecaUrl: 'https://www.youtube.com/watch?v=4PBF5izE3z0',
+  posterFondoBibliotecaUrl: '/mock/img-cuenca-1.svg',
   cifrasHero: [
     {
       valor: '2.200 millones',

@@ -9,6 +9,8 @@
  */
 
 header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: SAMEORIGIN');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -25,11 +27,15 @@ if (!empty($data['hp_trap'])) {
     exit;
 }
 
-$nombre = trim($data['nombre'] ?? '');
-$correo = filter_var(trim($data['correo'] ?? ''), FILTER_VALIDATE_EMAIL);
-$motivo = trim($data['motivo'] ?? 'otro');
-$paisIso = trim($data['paisIso'] ?? '');
-$mensaje = trim($data['mensaje'] ?? '');
+// Sanitización contra CRLF Email Header Injection
+$nombre = preg_replace('/[\r\n]+/', ' ', strip_tags(trim($data['nombre'] ?? '')));
+$correoRaw = preg_replace('/[\r\n]+/', '', trim($data['correo'] ?? ''));
+$correo = filter_var($correoRaw, FILTER_VALIDATE_EMAIL);
+$motivosPermitidos = ['consultoria', 'reporte', 'empresa', 'error_ficha', 'otro'];
+$motivoInput = trim($data['motivo'] ?? 'otro');
+$motivo = in_array($motivoInput, $motivosPermitidos, true) ? $motivoInput : 'otro';
+$paisIso = preg_replace('/[^A-Z]/', '', strtoupper(substr(trim($data['paisIso'] ?? ''), 0, 2)));
+$mensaje = strip_tags(trim($data['mensaje'] ?? ''));
 
 if (empty($nombre) || !$correo || empty($mensaje)) {
     http_response_code(400);

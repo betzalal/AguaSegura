@@ -10,7 +10,8 @@
 
 import './footer.css';
 import { guardarSuscriptor, obtenerPaises } from '../core/db';
-import { renderLogoSvg } from './header';
+import { renderBrandConLetras } from './header';
+import { montarBannerCookies, abrirModalConfiguracionCookies } from './banner-cookies';
 import { escaparTexto } from '../core/firebase';
 
 export function montarFooter(opciones: { mostrarBandaSuscripcion?: boolean } = {}): void {
@@ -66,8 +67,7 @@ export function montarFooter(opciones: { mostrarBandaSuscripcion?: boolean } = {
         <div class="as-footer__grid">
           <div>
             <a href="/index.html" class="as-brand">
-              ${renderLogoSvg(48)}
-              <span class="as-brand__text">AGUA <span>SEGURA</span></span>
+              ${renderBrandConLetras(48)}
             </a>
             <p class="as-footer__brand-desc">
               Agua Segura trabaja para dar una visión global sobre los problemas actuales del agua y las soluciones disponibles hoy en día. Nuestro objetivo es ayudarte a obtener agua segura en tu hogar, permitiéndote ahorrar dinero mientras contribuyes a un futuro sostenible.
@@ -77,6 +77,7 @@ export function montarFooter(opciones: { mostrarBandaSuscripcion?: boolean } = {
           <div>
             <h3 class="as-footer__col-title">AGUA SEGURA</h3>
             <ul class="as-footer__links">
+              <li><a href="/biblioteca.html">Biblioteca del Agua</a></li>
               <li><a href="/biblioteca.html?tema=metodos">Métodos</a></li>
               <li><a href="/biblioteca.html?tema=familia">Para mi familia</a></li>
               <li><a href="/biblioteca.html?tema=comunidad">Para mi comunidad</a></li>
@@ -109,7 +110,8 @@ export function montarFooter(opciones: { mostrarBandaSuscripcion?: boolean } = {
           <div>
             <h3 class="as-footer__col-title">NOSOTROS</h3>
             <ul class="as-footer__links">
-              <li><a href="/nosotros.html">Sobre Agua Segura</a></li>
+              <li><a href="/nosotros.html">Nosotros · Sobre Agua Segura</a></li>
+              <li><a href="/biblioteca.html">Biblioteca</a></li>
               <li><a href="/contacto.html">Contacto</a></li>
               <li><a href="/noticias.html">Noticias</a></li>
               <li><a href="/faq.html">FAQ</a></li>
@@ -130,6 +132,9 @@ export function montarFooter(opciones: { mostrarBandaSuscripcion?: boolean } = {
             <a href="/privacidad.html">Política de privacidad</a>
             <a href="/cookies.html">Política de cookies</a>
             <a href="/moderacion.html">Moderación y fuentes</a>
+            <button type="button" id="footer-open-cookies-btn" style="background:none;border:none;color:var(--color-verde-agua);font-family:var(--font-ui);font-size:0.82rem;font-weight:700;cursor:pointer;text-decoration:underline;padding:0;">
+              🍪 Configurar cookies
+            </button>
           </div>
 
           <div class="as-footer__socials" aria-label="Redes sociales">
@@ -167,5 +172,14 @@ export function montarFooter(opciones: { mostrarBandaSuscripcion?: boolean } = {
     }
     if (res.ok) subForm.reset();
   });
+
+  // Botón en el footer para reabrir el configurador de cookies en cualquier momento (requisito RGPD / AEPD / LGPD)
+  const openCookiesBtn = contenedor.querySelector('#footer-open-cookies-btn');
+  openCookiesBtn?.addEventListener('click', () => {
+    abrirModalConfiguracionCookies();
+  });
+
+  // Montamos automáticamente el popout de consentimiento de cookies en todas las páginas si el usuario aún no decidió
+  montarBannerCookies();
 }
 
