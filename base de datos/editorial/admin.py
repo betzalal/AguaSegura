@@ -5,6 +5,7 @@ from .models import (
     ImagenNoticia,
     DocumentoBiblioteca,
     AudioNoticia,
+    VideoNoticia,
     ComentarioNoticia,
 )
 
@@ -21,6 +22,13 @@ class AudioNoticiaInline(admin.TabularInline):
     model = AudioNoticia
     extra = 1
     fields = ('archivo', 'titulo', 'idioma', 'duracion_legible', 'es_principal', 'activo')
+
+
+class VideoNoticiaInline(admin.TabularInline):
+    """Incrusta videos de YouTube o archivos subidos dentro de la Noticia"""
+    model = VideoNoticia
+    extra = 1
+    fields = ('tipo', 'url_video', 'archivo', 'titulo', 'es_principal', 'activo')
 
 
 class ComentarioNoticiaInline(admin.TabularInline):
@@ -48,6 +56,7 @@ class NoticiaAdmin(admin.ModelAdmin):
         'pais',
         'vista_portada',
         'tiene_audio_indicador',
+        'tiene_video_indicador',
         'autor',
         'destacada',
         'estado',
@@ -57,7 +66,7 @@ class NoticiaAdmin(admin.ModelAdmin):
     search_fields = ('titulo', 'codigo', 'bajada_resumen', 'contenido')
     prepopulated_fields = {'slug': ('titulo',)}
     raw_id_fields = ('iniciativa_relacionada', 'autor')
-    inlines = [ImagenNoticiaInline, AudioNoticiaInline, ComentarioNoticiaInline]
+    inlines = [ImagenNoticiaInline, VideoNoticiaInline, AudioNoticiaInline, ComentarioNoticiaInline]
 
     def vista_portada(self, obj):
         if obj.foto_portada:
@@ -83,6 +92,43 @@ class NoticiaAdmin(admin.ModelAdmin):
             )
         return format_html('<span style="color: #9ca3af;">—</span>')
     tiene_audio_indicador.short_description = 'Audio'
+
+    def tiene_video_indicador(self, obj):
+        video = obj.video_principal
+        if video:
+            return format_html(
+                '<span style="color: #dc2626; font-weight: bold;">🎬 {}</span>',
+                video.get_tipo_display()
+            )
+        return format_html('<span style="color: #9ca3af;">—</span>')
+    tiene_video_indicador.short_description = 'Video'
+
+
+@admin.register(VideoNoticia)
+class VideoNoticiaAdmin(admin.ModelAdmin):
+    list_display = ('titulo', 'noticia', 'tipo', 'vista_previa_reproductor', 'es_principal', 'activo', 'fecha_creacion')
+    list_filter = ('tipo', 'es_principal', 'activo')
+    search_fields = ('titulo', 'noticia__titulo', 'url_video')
+    raw_id_fields = ('noticia',)
+
+    def vista_previa_reproductor(self, obj):
+        if obj.tipo == 'youtube' and obj.youtube_id:
+            return format_html(
+                '<iframe width="180" height="100" src="https://www.youtube.com/embed/{}" frameborder="0" allowfullscreen style="border-radius: 6px;"></iframe>',
+                obj.youtube_id
+            )
+        if obj.archivo:
+            return format_html(
+                '<video width="180" height="100" controls style="border-radius: 6px;"><source src="{}" type="video/mp4"></video>',
+                obj.archivo.url
+            )
+        if obj.url_video:
+            return format_html(
+                '<a href="{}" target="_blank" style="color: #0284c7; font-weight: bold;">Ver Enlace Externo ↗</a>',
+                obj.url_video
+            )
+        return "-"
+    vista_previa_reproductor.short_description = 'Reproductor'
 
 
 @admin.register(AudioNoticia)

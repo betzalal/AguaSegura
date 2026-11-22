@@ -1,6 +1,6 @@
 # 🛰️ RADAR DE CONTROL Y AVANCE · AGUA SEGURA
 
-> **Estado General:** Fases 1 y 2 COMPLETADAS AL 100% (+ Módulo Comentarios y Audios) · Fase 3 En Espera  
+> **Estado General:** Fases 1 y 2 COMPLETADAS AL 100% (+ Comentarios, Audios y Videos) · Fase 3 En Espera  
 > **Servidores Locales:** Django `:8000` (Activo) | Mapa Node `:3000` (Activo) | Web Vite `:5173` (Activo)  
 > **IP VPS Producción:** `144.91.118.73`  
 > **Repositorio:** [github.com/betzalal/AguaSegura](https://github.com/betzalal/AguaSegura)  
@@ -17,16 +17,19 @@
 - [x] Inicializar Git y subir primer commit a GitHub.
 - [x] Actualizar credenciales de superusuario (`admin` / `admin123`).
 - [x] Crear modelo `DocumentoBiblioteca` en Django (PDFs, leyes, informes, guías).
-- [x] **NUEVO - Servicio de Audio para Noticias (`AudioNoticia`):**
-  - Modelo con soporte para audios narrados (voz IA o grabada), duración, tamaño y reproductor en cabecera.
-  - Endpoints: `GET /api/audios/` y campo `audio_principal_url` en la Noticia.
-- [x] **NUEVO - Sistema Comunitario de Comentarios (`ComentarioNoticia`):**
-  - Soporte completo de emojis (UTF-8).
-  - Hilos de respuestas anidadas (`padre` -> `respuestas`).
-  - Likes con endpoint rápido `POST /api/comentarios/{id}/like/`.
-  - **Compresión inteligente con Pillow:** Si un usuario sube una imagen pesada, se redimensiona automáticamente a máx 800x800 px y calidad optimizada antes de guardarse.
-- [x] Migración `0004_audionoticia_comentarionoticia` aplicada en SQLite.
-- [x] Panel de administración actualizado con reproductor de audio y moderación de comentarios.
+- [x] **Servicio de Audio para Noticias (`AudioNoticia`):**
+  - Soporte para narraciones de voz (IA o grabada), duración y reproductor HTML5 en cabecera.
+- [x] **NUEVO - Servicio de Videos para Noticias (`VideoNoticia`):**
+  - Soporte para enlaces de **YouTube**, **Vimeo** o subida directa de archivos **MP4 / WebM**.
+  - **Auto-detección y extracción de YouTube ID:** Si pegas cualquier link de YouTube (normal, corto, shorts o embed), extrae el ID y genera la miniatura y el `embed_url` automáticamente.
+  - Formatos listos para la **Web** (iframe responsive) y para la **App en Flutter** (YouTube Player / Video Player nativo).
+  - Previsualización interactiva con reproductor dentro de Django Admin.
+- [x] **Sistema Comunitario de Comentarios (`ComentarioNoticia`):**
+  - Soporte de emojis (UTF-8).
+  - Hilos de respuestas anidadas.
+  - Likes en tiempo real (`POST /api/comentarios/{id}/like/`).
+  - Compresión inteligente con Pillow (máx 800×800 px).
+- [x] Migración `0005_videonoticia` aplicada con éxito en SQLite.
 
 ---
 

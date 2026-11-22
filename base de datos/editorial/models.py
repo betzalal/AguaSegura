@@ -1,5 +1,6 @@
 import io
 import os
+import re
 from PIL import Image
 from django.db import models
 from django.core.files.base import ContentFile
@@ -79,6 +80,14 @@ class Noticia(models.Model):
             audio = self.audios.filter(activo=True).first()
         return audio
 
+    @property
+    def video_principal(self):
+        """Devuelve el video principal (YouTube o archivo) para el reproductor"""
+        video = self.videos.filter(activo=True, es_principal=True).first()
+        if not video:
+            video = self.videos.filter(activo=True).first()
+        return video
+
 
 class ImagenNoticia(models.Model):
     """Permite subir múltiples fotos (galería) para la misma noticia"""
@@ -121,6 +130,76 @@ class AudioNoticia(models.Model):
 
     def __str__(self):
         return f"Audio de {self.noticia.titulo} ({self.idioma}) - {self.duracion_legible or 'Audio'}"
+
+
+class VideoNoticia(models.Model):
+    """
+    Servicio de video para noticias (YouTube, Vimeo o archivo MP4/WebM subido directo).
+    Provee IDs y URLs de embebido listas para Web y App en Flutter.
+    """
+    TIPO_VIDEO_CHOICES = [
+        ('youtube', 'YouTube'),
+        ('vimeo', 'Vimeo'),
+        ('archivo_directo', 'Archivo de Video Subido (MP4 / WebM)'),
+        ('enlace_externo', 'Enlace Directo (HLS / MP4)'),
+    ]
+
+    noticia = models.ForeignKey(Noticia, on_delete=models.CASCADE, related_name='videos')
+    titulo = models.CharField(max_length=150, default='Video del Reportaje', help_text="Título descriptivo del video")
+    tipo = models.CharField(max_length=25, choices=TIPO_VIDEO_CHOICES, default='youtube')
+    url_video = models.URLField(max_length=500, blank=True, null=True, help_text="Enlace de YouTube, Vimeo o video externo")
+    archivo = models.FileField(upload_to='noticias/videos/', blank=True, null=True, help_text="Archivo de video MP4/WebM si se sube directamente")
+    youtube_id = models.CharField(max_length=30, blank=True, null=True, help_text="ID de YouTube extraído automáticamente (ej. dQw4w9WgXcQ)")
+    thumbnail_url = models.CharField(max_length=500, blank=True, null=True, help_text="Miniatura del video (se auto-genera para YouTube)")
+    duracion_segundos = models.PositiveIntegerField(default=0, blank=True, null=True, help_text="Duración en segundos")
+    duracion_legible = models.CharField(max_length=20, blank=True, null=True, help_text="Ej: 04:15 min")
+    es_principal = models.BooleanField(default=True, help_text="Si está marcado, es el video principal que se muestra en la noticia")
+    activo = models.BooleanField(default=True)
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Video de Noticia"
+        verbose_name_plural = "Videos de Noticias (YouTube / MP4)"
+        ordering = ['-es_principal', '-fecha_creacion']
+
+    def __str__(self):
+        return f"Video de {self.noticia.titulo} ({self.get_tipo_display()})"
+
+    @property
+    def embed_url(self):
+        """URL lista para <iframe> en la Web"""
+        if self.tipo == 'youtube' and self.youtube_id:
+            return f"https://www.youtube.com/embed/{self.youtube_id}"
+        if self.tipo == 'vimeo' and self.url_video:
+            match = re.search(r'vimeo\.com\/([0-9]+)', self.url_video)
+            if match:
+                return f"https://player.vimeo.com/video/{match.group(1)}"
+        return self.video_url_final
+
+    @property
+    def video_url_final(self):
+        """URL directa del video (sea YouTube, archivo subido o link externo)"""
+        if self.archivo:
+            return self.archivo.url
+        return self.url_video or ""
+
+    def save(self, *args, **kwargs):
+        # Auto-detección de YouTube y extracción de ID
+        if self.url_video:
+            yt_match = re.search(r'(?:v=|\/|youtu\.be\/|embed\/|shorts\/)([0-9A-Za-z_-]{11})', self.url_video)
+            if yt_match:
+                self.tipo = 'youtube'
+                self.youtube_id = yt_match.group(1)
+                if not self.thumbnail_url:
+                    self.thumbnail_url = f"https://img.youtube.com/vi/{self.youtube_id}/hqdefault.jpg"
+            elif 'vimeo.com' in self.url_video:
+                self.tipo = 'vimeo'
+            elif not self.archivo:
+                self.tipo = 'enlace_externo'
+        elif self.archivo:
+            self.tipo = 'archivo_directo'
+
+        super().save(*args, **kwargs)
 
 
 class ComentarioNoticia(models.Model):

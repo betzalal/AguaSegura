@@ -2,12 +2,19 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
-from .models import Noticia, DocumentoBiblioteca, AudioNoticia, ComentarioNoticia
+from .models import (
+    Noticia,
+    DocumentoBiblioteca,
+    AudioNoticia,
+    VideoNoticia,
+    ComentarioNoticia,
+)
 from .serializers import (
     NoticiaListSerializer,
     NoticiaDetalleSerializer,
     DocumentoBibliotecaSerializer,
     AudioNoticiaSerializer,
+    VideoNoticiaSerializer,
     ComentarioListSerializer,
     ComentarioCreateSerializer,
 )
@@ -17,12 +24,12 @@ class NoticiaViewSet(viewsets.ReadOnlyModelViewSet):
     """
     Endpoints de Noticias:
     GET /api/noticias/ -> Listado de noticias públicas (soporta ?pais=BO &destacada=true)
-    GET /api/noticias/{slug}/ -> Noticia completa con audios, galería y conteo de comentarios
+    GET /api/noticias/{slug}/ -> Noticia completa con audios, videos, galería y conteo de comentarios
     """
     queryset = (
         Noticia.objects.filter(estado='publicado')
         .select_related('pais', 'autor', 'iniciativa_relacionada')
-        .prefetch_related('imagenes', 'audios', 'comentarios')
+        .prefetch_related('imagenes', 'audios', 'videos', 'comentarios')
     )
     permission_classes = [AllowAny]
     lookup_field = 'slug'
@@ -42,6 +49,23 @@ class NoticiaViewSet(viewsets.ReadOnlyModelViewSet):
         if destacada is not None:
             queryset = queryset.filter(destacada=(destacada.lower() in ['true', '1']))
 
+        return queryset
+
+
+class VideoNoticiaViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    Endpoints de Videos de Noticias:
+    GET /api/videos/ -> Lista de videos disponibles (soporta ?noticia=slug)
+    """
+    queryset = VideoNoticia.objects.filter(activo=True).select_related('noticia')
+    serializer_class = VideoNoticiaSerializer
+    permission_classes = [AllowAny]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        noticia_slug = self.request.query_params.get('noticia')
+        if noticia_slug:
+            queryset = queryset.filter(noticia__slug=noticia_slug)
         return queryset
 
 
@@ -85,7 +109,6 @@ class ComentarioViewSet(viewsets.ModelViewSet):
         queryset = super().get_queryset()
         
         # En listados públicos solo mostramos comentarios raíz (sin padre)
-        # Las respuestas vienen anidadas en el campo 'respuestas'
         if self.action == 'list':
             queryset = queryset.filter(padre__isnull=True)
 

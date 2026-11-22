@@ -1,5 +1,12 @@
 from rest_framework import serializers
-from .models import Noticia, ImagenNoticia, DocumentoBiblioteca, AudioNoticia, ComentarioNoticia
+from .models import (
+    Noticia,
+    ImagenNoticia,
+    DocumentoBiblioteca,
+    AudioNoticia,
+    VideoNoticia,
+    ComentarioNoticia,
+)
 
 
 class ImagenNoticiaSerializer(serializers.ModelSerializer):
@@ -29,6 +36,39 @@ class AudioNoticiaSerializer(serializers.ModelSerializer):
             'generado_ia',
             'voz_utilizada',
             'es_principal',
+        )
+
+    def get_archivo_url(self, obj):
+        return obj.archivo.url if obj.archivo else None
+
+
+class VideoNoticiaSerializer(serializers.ModelSerializer):
+    """
+    Serializador para videos de la noticia (YouTube, Vimeo o archivo MP4/WebM).
+    Entrega embed_url para <iframe> web y video_url_final/youtube_id para Flutter.
+    """
+    archivo_url = serializers.SerializerMethodField()
+    video_url_final = serializers.CharField(read_only=True)
+    embed_url = serializers.CharField(read_only=True)
+    tipo_display = serializers.CharField(source='get_tipo_display', read_only=True)
+
+    class Meta:
+        model = VideoNoticia
+        fields = (
+            'id',
+            'titulo',
+            'tipo',
+            'tipo_display',
+            'url_video',
+            'archivo_url',
+            'video_url_final',
+            'embed_url',
+            'youtube_id',
+            'thumbnail_url',
+            'duracion_segundos',
+            'duracion_legible',
+            'es_principal',
+            'fecha_creacion',
         )
 
     def get_archivo_url(self, obj):
@@ -140,6 +180,8 @@ class NoticiaListSerializer(serializers.ModelSerializer):
     foto_portada_url = serializers.SerializerMethodField()
     audio_principal_url = serializers.SerializerMethodField()
     tiene_audio = serializers.SerializerMethodField()
+    tiene_video = serializers.SerializerMethodField()
+    video_principal = VideoNoticiaSerializer(read_only=True)
     total_comentarios = serializers.SerializerMethodField()
 
     class Meta:
@@ -159,6 +201,8 @@ class NoticiaListSerializer(serializers.ModelSerializer):
             'destacada',
             'tiene_audio',
             'audio_principal_url',
+            'tiene_video',
+            'video_principal',
             'total_comentarios',
             'fecha_publicacion',
         )
@@ -176,12 +220,15 @@ class NoticiaListSerializer(serializers.ModelSerializer):
     def get_tiene_audio(self, obj):
         return obj.audios.filter(activo=True).exists()
 
+    def get_tiene_video(self, obj):
+        return obj.videos.filter(activo=True).exists()
+
     def get_total_comentarios(self, obj):
         return obj.comentarios.filter(estado='visible').count()
 
 
 class NoticiaDetalleSerializer(serializers.ModelSerializer):
-    """Serializador para leer el artículo completo con galería, reproductor de audio y conteos"""
+    """Serializador para leer el artículo completo con galería, reproductores de audio/video y conteos"""
     pais_nombre = serializers.CharField(source='pais.nombre', read_only=True)
     pais_codigo = serializers.CharField(source='pais.codigo_iso', read_only=True)
     bandera_url = serializers.CharField(source='pais.bandera_url', read_only=True)
@@ -190,6 +237,9 @@ class NoticiaDetalleSerializer(serializers.ModelSerializer):
     foto_portada_url = serializers.SerializerMethodField()
     audio_principal_url = serializers.SerializerMethodField()
     audios = AudioNoticiaSerializer(many=True, read_only=True)
+    tiene_video = serializers.SerializerMethodField()
+    video_principal = VideoNoticiaSerializer(read_only=True)
+    videos = VideoNoticiaSerializer(many=True, read_only=True)
     iniciativa_slug = serializers.CharField(source='iniciativa_relacionada.slug', read_only=True)
     iniciativa_titulo = serializers.CharField(source='iniciativa_relacionada.titulo', read_only=True)
     imagenes = ImagenNoticiaSerializer(many=True, read_only=True)
@@ -215,6 +265,9 @@ class NoticiaDetalleSerializer(serializers.ModelSerializer):
             'url_fuente',
             'audio_principal_url',
             'audios',
+            'tiene_video',
+            'video_principal',
+            'videos',
             'iniciativa_slug',
             'iniciativa_titulo',
             'destacada',
@@ -233,6 +286,9 @@ class NoticiaDetalleSerializer(serializers.ModelSerializer):
     def get_audio_principal_url(self, obj):
         audio = obj.audio_principal
         return audio.archivo.url if audio and audio.archivo else None
+
+    def get_tiene_video(self, obj):
+        return obj.videos.filter(activo=True).exists()
 
     def get_total_comentarios(self, obj):
         return obj.comentarios.filter(estado='visible').count()
