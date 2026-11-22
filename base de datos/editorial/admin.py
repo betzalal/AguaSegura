@@ -1,6 +1,12 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import Noticia, ImagenNoticia, DocumentoBiblioteca
+from .models import (
+    Noticia,
+    ImagenNoticia,
+    DocumentoBiblioteca,
+    AudioNoticia,
+    ComentarioNoticia,
+)
 
 
 class ImagenNoticiaInline(admin.TabularInline):
@@ -10,14 +16,48 @@ class ImagenNoticiaInline(admin.TabularInline):
     fields = ('archivo', 'pie_foto', 'es_portada')
 
 
+class AudioNoticiaInline(admin.TabularInline):
+    """Incrusta la carga de archivos de audio narrado dentro de la Noticia"""
+    model = AudioNoticia
+    extra = 1
+    fields = ('archivo', 'titulo', 'idioma', 'duracion_legible', 'es_principal', 'activo')
+
+
+class ComentarioNoticiaInline(admin.TabularInline):
+    """Permite revisar y moderar comentarios directamente desde la Noticia"""
+    model = ComentarioNoticia
+    extra = 0
+    fields = ('nombre_autor', 'contenido', 'imagen_preview', 'likes', 'estado', 'creado_en')
+    readonly_fields = ('imagen_preview', 'creado_en')
+
+    def imagen_preview(self, obj):
+        if obj.imagen:
+            return format_html(
+                '<img src="{}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;" />',
+                obj.imagen.url
+            )
+        return "-"
+    imagen_preview.short_description = 'Foto adjunta'
+
+
 @admin.register(Noticia)
 class NoticiaAdmin(admin.ModelAdmin):
-    list_display = ('titulo', 'codigo', 'pais', 'vista_portada', 'autor', 'destacada', 'estado', 'fecha_publicacion')
+    list_display = (
+        'titulo',
+        'codigo',
+        'pais',
+        'vista_portada',
+        'tiene_audio_indicador',
+        'autor',
+        'destacada',
+        'estado',
+        'fecha_publicacion'
+    )
     list_filter = ('estado', 'destacada', 'pais', 'fecha_publicacion')
     search_fields = ('titulo', 'codigo', 'bajada_resumen', 'contenido')
     prepopulated_fields = {'slug': ('titulo',)}
     raw_id_fields = ('iniciativa_relacionada', 'autor')
-    inlines = [ImagenNoticiaInline]
+    inlines = [ImagenNoticiaInline, AudioNoticiaInline, ComentarioNoticiaInline]
 
     def vista_portada(self, obj):
         if obj.foto_portada:
@@ -33,6 +73,65 @@ class NoticiaAdmin(admin.ModelAdmin):
             )
         return "-"
     vista_portada.short_description = 'Portada'
+
+    def tiene_audio_indicador(self, obj):
+        audio = obj.audio_principal
+        if audio and audio.archivo:
+            return format_html(
+                '<span style="color: #059669; font-weight: bold;">🔊 Sí ({})</span>',
+                audio.duracion_legible or 'Audio'
+            )
+        return format_html('<span style="color: #9ca3af;">—</span>')
+    tiene_audio_indicador.short_description = 'Audio'
+
+
+@admin.register(AudioNoticia)
+class AudioNoticiaAdmin(admin.ModelAdmin):
+    list_display = ('titulo', 'noticia', 'idioma', 'duracion_legible', 'tamano_legible', 'es_principal', 'reproductor_preview', 'activo')
+    list_filter = ('idioma', 'generado_ia', 'es_principal', 'activo')
+    search_fields = ('titulo', 'noticia__titulo', 'voz_utilizada')
+    raw_id_fields = ('noticia',)
+
+    def reproductor_preview(self, obj):
+        if obj.archivo:
+            return format_html(
+                '<audio controls style="height: 30px; width: 220px;"><source src="{}" type="audio/mpeg">Tu navegador no soporta audio.</audio>',
+                obj.archivo.url
+            )
+        return "-"
+    reproductor_preview.short_description = 'Reproducir'
+
+
+@admin.register(ComentarioNoticia)
+class ComentarioNoticiaAdmin(admin.ModelAdmin):
+    list_display = ('id', 'noticia', 'autor_display', 'contenido_corto', 'imagen_preview', 'es_respuesta', 'likes', 'estado', 'creado_en')
+    list_filter = ('estado', 'creado_en')
+    search_fields = ('contenido', 'nombre_autor', 'noticia__titulo')
+    raw_id_fields = ('noticia', 'usuario', 'padre')
+
+    def autor_display(self, obj):
+        return obj.nombre_autor or (obj.usuario.nombre_completo if obj.usuario else 'Anónimo')
+    autor_display.short_description = 'Autor'
+
+    def contenido_corto(self, obj):
+        return (obj.contenido[:60] + '...') if len(obj.contenido) > 60 else obj.contenido
+    contenido_corto.short_description = 'Comentario'
+
+    def es_respuesta(self, obj):
+        if obj.padre:
+            return format_html('<span style="color: #6366f1;">↳ Respuesta a #{}</span>', obj.padre_id)
+        return format_html('<span style="color: #059669;">Principal</span>')
+    es_respuesta.short_description = 'Tipo'
+
+    def imagen_preview(self, obj):
+        if obj.imagen:
+            return format_html(
+                '<a href="{}" target="_blank"><img src="{}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;" /></a>',
+                obj.imagen.url,
+                obj.imagen.url
+            )
+        return "-"
+    imagen_preview.short_description = 'Imagen'
 
 
 @admin.register(DocumentoBiblioteca)

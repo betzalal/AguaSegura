@@ -1,10 +1,15 @@
-from rest_framework import viewsets
+from rest_framework import viewsets, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
-from .models import Noticia, DocumentoBiblioteca
+from .models import Noticia, DocumentoBiblioteca, AudioNoticia, ComentarioNoticia
 from .serializers import (
     NoticiaListSerializer,
     NoticiaDetalleSerializer,
     DocumentoBibliotecaSerializer,
+    AudioNoticiaSerializer,
+    ComentarioListSerializer,
+    ComentarioCreateSerializer,
 )
 
 
@@ -12,9 +17,13 @@ class NoticiaViewSet(viewsets.ReadOnlyModelViewSet):
     """
     Endpoints de Noticias:
     GET /api/noticias/ -> Listado de noticias públicas (soporta ?pais=BO &destacada=true)
-    GET /api/noticias/{slug}/ -> Noticia completa por su slug
+    GET /api/noticias/{slug}/ -> Noticia completa con audios, galería y conteo de comentarios
     """
-    queryset = Noticia.objects.filter(estado='publicado').select_related('pais', 'autor', 'iniciativa_relacionada')
+    queryset = (
+        Noticia.objects.filter(estado='publicado')
+        .select_related('pais', 'autor', 'iniciativa_relacionada')
+        .prefetch_related('imagenes', 'audios', 'comentarios')
+    )
     permission_classes = [AllowAny]
     lookup_field = 'slug'
 
@@ -34,6 +43,72 @@ class NoticiaViewSet(viewsets.ReadOnlyModelViewSet):
             queryset = queryset.filter(destacada=(destacada.lower() in ['true', '1']))
 
         return queryset
+
+
+class AudioNoticiaViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    Endpoints de Audios de Noticias:
+    GET /api/audios/ -> Lista de narraciones de audio disponibles (soporta ?noticia=slug)
+    """
+    queryset = AudioNoticia.objects.filter(activo=True).select_related('noticia')
+    serializer_class = AudioNoticiaSerializer
+    permission_classes = [AllowAny]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        noticia_slug = self.request.query_params.get('noticia')
+        if noticia_slug:
+            queryset = queryset.filter(noticia__slug=noticia_slug)
+        return queryset
+
+
+class ComentarioViewSet(viewsets.ModelViewSet):
+    """
+    Endpoints de Comentarios de Noticias:
+    GET  /api/comentarios/?noticia=slug -> Lista comentarios principales con respuestas anidadas
+    POST /api/comentarios/               -> Publicar nuevo comentario o respuesta (soporta imagen + emojis)
+    POST /api/comentarios/{id}/like/     -> Dar 'Me gusta' a un comentario (+1)
+    """
+    queryset = (
+        ComentarioNoticia.objects.filter(estado='visible')
+        .select_related('usuario', 'noticia')
+        .prefetch_related('respuestas')
+    )
+    permission_classes = [AllowAny]
+
+    def get_serializer_class(self):
+        if self.action in ['create', 'update', 'partial_update']:
+            return ComentarioCreateSerializer
+        return ComentarioListSerializer
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        
+        # En listados públicos solo mostramos comentarios raíz (sin padre)
+        # Las respuestas vienen anidadas en el campo 'respuestas'
+        if self.action == 'list':
+            queryset = queryset.filter(padre__isnull=True)
+
+        noticia_slug = self.request.query_params.get('noticia')
+        if noticia_slug:
+            queryset = queryset.filter(noticia__slug=noticia_slug)
+
+        noticia_id = self.request.query_params.get('noticia_id')
+        if noticia_id:
+            queryset = queryset.filter(noticia_id=noticia_id)
+
+        return queryset
+
+    @action(detail=True, methods=['post'], permission_classes=[AllowAny])
+    def like(self, request, pk=None):
+        """Incrementa el contador de likes de un comentario"""
+        try:
+            comentario = self.get_object()
+            comentario.likes += 1
+            comentario.save(update_fields=['likes'])
+            return Response({'id': comentario.id, 'likes': comentario.likes}, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class DocumentoBibliotecaViewSet(viewsets.ReadOnlyModelViewSet):

@@ -1,4 +1,8 @@
+import io
+import os
+from PIL import Image
 from django.db import models
+from django.core.files.base import ContentFile
 
 
 class Noticia(models.Model):
@@ -67,6 +71,14 @@ class Noticia(models.Model):
     def __str__(self):
         return f"{self.titulo} ({self.get_estado_display()})"
 
+    @property
+    def audio_principal(self):
+        """Devuelve el audio activo principal para el reproductor de la cabecera"""
+        audio = self.audios.filter(activo=True, es_principal=True).first()
+        if not audio:
+            audio = self.audios.filter(activo=True).first()
+        return audio
+
 
 class ImagenNoticia(models.Model):
     """Permite subir múltiples fotos (galería) para la misma noticia"""
@@ -82,6 +94,112 @@ class ImagenNoticia(models.Model):
 
     def __str__(self):
         return f"Foto de {self.noticia.titulo}"
+
+
+class AudioNoticia(models.Model):
+    """
+    Servicio de audio para escuchar noticias narradas (voz IA o grabada).
+    Aparece como icono reproductor en la cabecera de la noticia.
+    """
+    noticia = models.ForeignKey(Noticia, on_delete=models.CASCADE, related_name='audios')
+    archivo = models.FileField(upload_to='noticias/audios/', help_text="Archivo de audio (MP3, M4A, OGG, WAV)")
+    titulo = models.CharField(max_length=150, default='Narración de la Noticia', help_text="Ej: Escuchar artículo, Resumen de 2 min")
+    idioma = models.CharField(max_length=10, default='es', help_text="es, pt, en, qu, etc.")
+    duracion_segundos = models.PositiveIntegerField(default=0, help_text="Duración en segundos")
+    duracion_legible = models.CharField(max_length=20, blank=True, null=True, help_text="Ej: 03:45 min")
+    tamano_legible = models.CharField(max_length=20, blank=True, null=True, help_text="Ej: 4.2 MB")
+    generado_ia = models.BooleanField(default=True, help_text="Indica si fue sintetizado con IA de voz")
+    voz_utilizada = models.CharField(max_length=60, blank=True, null=True, help_text="Ej: ElevenLabs, Gemini Live, Azure Neural")
+    es_principal = models.BooleanField(default=True, help_text="Si está marcado, es el audio que reproduce el botón principal de la cabecera")
+    activo = models.BooleanField(default=True)
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Audio de Noticia"
+        verbose_name_plural = "Audios de Noticias (Escuchar Noticia)"
+        ordering = ['-es_principal', '-fecha_creacion']
+
+    def __str__(self):
+        return f"Audio de {self.noticia.titulo} ({self.idioma}) - {self.duracion_legible or 'Audio'}"
+
+
+class ComentarioNoticia(models.Model):
+    """
+    Sistema de comentarios comunitarios en noticias.
+    Soporta emojis (UTF-8), respuestas en hilo, likes y optimización automática de imágenes.
+    """
+    ESTADO_COMENTARIO_CHOICES = [
+        ('visible', 'Visible'),
+        ('en_moderacion', 'En Moderación'),
+        ('oculto', 'Oculto / Bloqueado'),
+    ]
+
+    noticia = models.ForeignKey(Noticia, on_delete=models.CASCADE, related_name='comentarios')
+    usuario = models.ForeignKey(
+        'usuarios.Usuario',
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='comentarios',
+        help_text="Usuario registrado que comenta (opcional si es visitante)"
+    )
+    nombre_autor = models.CharField(max_length=120, blank=True, null=True, help_text="Nombre visible del autor")
+    avatar_url = models.CharField(max_length=500, blank=True, null=True, help_text="URL del avatar del comentarista")
+    
+    contenido = models.TextField(help_text="Texto del comentario (soporta emojis UTF-8)")
+    imagen = models.ImageField(
+        upload_to='comentarios/imagenes/',
+        blank=True,
+        null=True,
+        help_text="Imagen opcional (se redimensiona y optimiza automáticamente a máx 800px)"
+    )
+
+    # Respuestas (hilos de comentarios)
+    padre = models.ForeignKey(
+        'self',
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name='respuestas',
+        help_text="Comentario padre al que responde (permite hilos anidados)"
+    )
+
+    likes = models.PositiveIntegerField(default=0, help_text="Contador de 'Me gusta'")
+    estado = models.CharField(max_length=20, choices=ESTADO_COMENTARIO_CHOICES, default='visible')
+    creado_en = models.DateTimeField(auto_now_add=True)
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Comentario de Noticia"
+        verbose_name_plural = "Comentarios de Noticias"
+        ordering = ['-creado_en']
+
+    def __str__(self):
+        autor = self.nombre_autor or (self.usuario.nombre_completo if self.usuario else 'Anónimo')
+        return f"Comentario de {autor} en {self.noticia.titulo[:30]}"
+
+    def save(self, *args, **kwargs):
+        # Optimización automática de imágenes para comentarios: máx 800x800 y calidad comprimida
+        if self.imagen:
+            try:
+                img = Image.open(self.imagen)
+                if img.mode in ('RGBA', 'P'):
+                    img = img.convert('RGB')
+                
+                max_size = (800, 800)
+                if img.width > max_size[0] or img.height > max_size[1]:
+                    img.thumbnail(max_size, Image.Resampling.LANCZOS)
+                
+                output = io.BytesIO()
+                img.save(output, format='JPEG', quality=82, optimize=True)
+                output.seek(0)
+                
+                nombre_base, _ = os.path.splitext(self.imagen.name)
+                nuevo_nombre = f"{nombre_base}.jpg"
+                self.imagen = ContentFile(output.read(), name=nuevo_nombre)
+            except Exception:
+                pass  # Si no es un formato procesable por Pillow, se conserva el archivo original
+        super().save(*args, **kwargs)
 
 
 class DocumentoBiblioteca(models.Model):
@@ -147,4 +265,3 @@ class DocumentoBiblioteca(models.Model):
 
     def __str__(self):
         return f"{self.codigo or 'DOC'} · {self.titulo} ({self.get_tipo_display()})"
-
