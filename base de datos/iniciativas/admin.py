@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.utils.html import format_html
 from .models import Idea, Iniciativa, ImagenIniciativa, UbicacionIniciativa
+from editorial.models import DocumentoBiblioteca
 
 @admin.register(Idea)
 class IdeaAdmin(admin.ModelAdmin):
@@ -26,13 +27,22 @@ class UbicacionIniciativaInline(admin.TabularInline):
     fields = ('nombre_lugar', 'latitud', 'longitud')
 
 
+class DocumentoBibliotecaIniciativaInline(admin.TabularInline):
+    """Permite adjuntar expedientes de obra, libros o políticas al proyecto del mapa"""
+    model = DocumentoBiblioteca
+    fk_name = 'iniciativa_relacionada'
+    extra = 0
+    fields = ('titulo', 'codigo', 'tipo', 'periodo_anos', 'archivo', 'tamano_legible', 'estado')
+    readonly_fields = ('tamano_legible',)
+
+
 @admin.register(Iniciativa)
 class IniciativaAdmin(admin.ModelAdmin):
     list_display = ('titulo', 'insignia_capa', 'tipo_especifico', 'pais', 'idea', 'estado_ejecucion', 'estado_publicacion')
     list_filter = ('capa', 'escoger', 'estado_publicacion', 'estado_ejecucion', 'pais', 'idea')
     search_fields = ('titulo', 'lugar', 'datos_completos')
     prepopulated_fields = {'slug': ('titulo',)}
-    inlines = [ImagenIniciativaInline, UbicacionIniciativaInline]
+    inlines = [ImagenIniciativaInline, UbicacionIniciativaInline, DocumentoBibliotecaIniciativaInline]
 
     def insignia_capa(self, obj):
         color = '#3FB8D4' if obj.capa == 'PROYECTO' else '#F2A93B'

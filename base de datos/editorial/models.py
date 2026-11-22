@@ -1,9 +1,12 @@
 import io
 import os
 import re
+import uuid
 from PIL import Image
 from django.db import models
 from django.core.files.base import ContentFile
+from django.utils.text import slugify
+
 
 
 class Noticia(models.Model):
@@ -281,13 +284,80 @@ class ComentarioNoticia(models.Model):
         super().save(*args, **kwargs)
 
 
+def optimizar_archivo_pdf(file_field):
+    """
+    Reduce el tamaño del PDF si es grande comprimiendo streams de contenido,
+    eliminando objetos duplicados y optimizando imágenes internas con pypdf.
+    """
+    if not file_field or not getattr(file_field, 'name', None):
+        return None, None
+
+    nombre_ext = os.path.splitext(file_field.name)[1].lower()
+    if nombre_ext != '.pdf':
+        return None, None
+
+    try:
+        import pypdf
+        file_field.seek(0)
+        data = file_field.read()
+        orig_len = len(data)
+
+        # Si es menor a 200 KB no requiere reducción obligatoria
+        if orig_len < 200 * 1024:
+            return None, orig_len
+
+        reader = pypdf.PdfReader(io.BytesIO(data))
+        writer = pypdf.PdfWriter()
+
+        for page in reader.pages:
+            try:
+                page.compress_content_streams()
+            except Exception:
+                pass
+            writer.add_page(page)
+
+        for page in writer.pages:
+            try:
+                for img in getattr(page, 'images', []):
+                    try:
+                        img.replace(img.image, quality=70)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+
+        try:
+            writer.compress_identical_objects(remove_duplicates=True, remove_unreferenced=True)
+        except Exception:
+            pass
+
+        out_buf = io.BytesIO()
+        writer.write(out_buf)
+        new_data = out_buf.getvalue()
+
+        # Si la compresión logró reducir el tamaño, se aplica el nuevo contenido
+        if len(new_data) < orig_len:
+            nombre = os.path.basename(file_field.name)
+            return ContentFile(new_data, name=nombre), len(new_data)
+        else:
+            return None, orig_len
+    except Exception:
+        return None, None
+
+
 class DocumentoBiblioteca(models.Model):
+    """
+    Biblioteca de Proyectos, Libros, Normativas y Políticas Públicas.
+    Permite adjuntar expedientes técnicos completos, libros o documentos oficiales
+    a historias/noticias o al mapa, registrando cronología/hitos y optimizando PDFs pesados.
+    """
     TIPO_CHOICES = [
-        ('politica_publica', 'Política Pública'),
+        ('proyecto', 'Proyecto Técnico / Expediente de Obra'),
+        ('libro', 'Libro / Manual / Investigación'),
+        ('politica_publica', 'Política Pública / Plan Estatal'),
         ('ley_decreto', 'Ley / Decreto / Normativa'),
-        ('informe_tecnico', 'Informe Técnico / Estudio'),
-        ('guia_practica', 'Guía Práctica / Manual'),
-        ('investigacion', 'Libro / Investigación'),
+        ('informe_tecnico', 'Informe Técnico / Estudio de Factibilidad'),
+        ('guia_practica', 'Guía Práctica / Manual Técnico'),
     ]
     ESTADO_CHOICES = [
         ('borrador', 'Borrador'),
@@ -295,23 +365,74 @@ class DocumentoBiblioteca(models.Model):
         ('archivado', 'Archivado'),
     ]
 
-    codigo = models.CharField(max_length=40, blank=True, null=True, help_text="Ej: DOC-BO-2026-001")
+    codigo = models.CharField(
+        max_length=60, 
+        blank=True, 
+        null=True, 
+        unique=True, 
+        help_text="ID/Código del documento o proyecto. Si viene de una historia o iniciativa, se autoasocia; si es nuevo se autogenera."
+    )
     titulo = models.CharField(max_length=250)
-    slug = models.SlugField(max_length=250, unique=True, help_text="Identificador único para la URL")
-    descripcion = models.TextField(help_text="Resumen o descripción del contenido del documento")
-    tipo = models.CharField(max_length=30, choices=TIPO_CHOICES, default='informe_tecnico')
-    archivo = models.FileField(upload_to='biblioteca/documentos/', help_text="Archivo descargable (PDF, DOCX, etc.)")
+    slug = models.SlugField(max_length=250, unique=True, blank=True, help_text="Identificador único para la URL")
+    descripcion = models.TextField(help_text="Resumen o descripción del documento o proyecto")
+    tipo = models.CharField(max_length=30, choices=TIPO_CHOICES, default='proyecto')
+    archivo = models.FileField(
+        upload_to='biblioteca/documentos/', 
+        help_text="Archivo descargable (PDF, DOCX, etc.). Los PDFs se optimizan automáticamente si son pesados."
+    )
     formato = models.CharField(max_length=15, default='PDF', help_text="Ej: PDF, DOCX, EPUB")
-    tamano_legible = models.CharField(max_length=30, blank=True, null=True, help_text="Ej: 2.4 MB")
-    
-    # Enlaces relacionales opcionales
+    tamano_legible = models.CharField(max_length=30, blank=True, null=True, help_text="Ej: 2.4 MB o 850 KB")
+
+    # Datos del libro o proyecto: cronología general y contexto amplio
+    periodo_anos = models.CharField(
+        max_length=120, 
+        blank=True, 
+        null=True, 
+        help_text="Periodo o fechas de ejecución en CharField (ej: '2026 - 2030', '2026 - 2032', o '2026')"
+    )
+    contexto_general = models.TextField(
+        blank=True, 
+        null=True, 
+        help_text="Contexto descriptivo amplio del proyecto o libro (más de 100 caracteres)"
+    )
+
+    # Usuarios: quién lo sube
+    subido_por = models.ForeignKey(
+        'usuarios.Usuario',
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='documentos_subidos',
+        help_text="Usuario registrado que subió el documento o proyecto"
+    )
+    autor_institucion = models.CharField(max_length=200, blank=True, null=True, help_text="Ministerio, Autor, Entidad emisora o Consultor")
+    organizacion = models.ForeignKey(
+        'organizaciones.Organizaciones',
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='documentos_biblioteca',
+        help_text="Organización emisora o ejecutora"
+    )
+
+    # Territorio
     pais = models.ForeignKey(
         'territorio.Pais',
         on_delete=models.SET_NULL,
         blank=True,
         null=True,
         related_name='documentos_biblioteca',
-        help_text="País emisor o relevante (dejar en blanco si es regional)"
+        help_text="País emisor o relevante (dejar en blanco si es regional/global)"
+    )
+
+    # Enlaces relacionales con historias/noticias o iniciativas del mapa
+    noticia_relacionada = models.ForeignKey(
+        Noticia,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='documentos_biblioteca',
+        help_text="Historia / Noticia con la que entró o se vincula este proyecto/libro"
     )
     iniciativa_relacionada = models.ForeignKey(
         'iniciativas.Iniciativa',
@@ -319,28 +440,101 @@ class DocumentoBiblioteca(models.Model):
         blank=True,
         null=True,
         related_name='documentos_biblioteca',
-        help_text="Proyecto o política del mapa asociado a este documento (opcional)"
+        help_text="Iniciativa / Proyecto / Política del mapa al que pertenece"
     )
-    organizacion = models.ForeignKey(
-        'organizaciones.Organizaciones',
-        on_delete=models.SET_NULL,
-        blank=True,
-        null=True,
-        related_name='documentos_biblioteca',
-        help_text="Organización emisora o autora del documento"
-    )
-    autor_institucion = models.CharField(max_length=200, blank=True, null=True, help_text="Ministerio, Autor o Entidad emisora")
-    fecha_publicacion_original = models.DateField(blank=True, null=True, help_text="Fecha oficial del documento")
 
-    destacado = models.BooleanField(default=False, help_text="Si está marcado, se resalta en la biblioteca")
+    fecha_publicacion_original = models.DateField(blank=True, null=True, help_text="Fecha oficial del documento original")
+    destacado = models.BooleanField(default=False, help_text="Si está marcado, se resalta en la biblioteca pública")
     estado = models.CharField(max_length=20, choices=ESTADO_CHOICES, default='publicado')
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
     class Meta:
         verbose_name = "Documento de Biblioteca"
-        verbose_name_plural = "Biblioteca de Documentos (Leyes, Guías, Informes)"
+        verbose_name_plural = "Biblioteca de Documentos (Proyectos, Libros, Leyes)"
         ordering = ['-creado_en']
 
     def __str__(self):
         return f"{self.codigo or 'DOC'} · {self.titulo} ({self.get_tipo_display()})"
+
+    def save(self, *args, **kwargs):
+        # Generar slug si está vacío
+        if not self.slug and self.titulo:
+            base_slug = slugify(self.titulo)[:230]
+            self.slug = base_slug or 'doc'
+
+        # Asignar código / ID inteligente si no fue provisto
+        if not self.codigo:
+            if self.noticia_relacionada:
+                hst_id = self.noticia_relacionada.codigo or f"HST-{self.noticia_relacionada.id}"
+                self.codigo = f"{hst_id}-DOC"
+            elif self.iniciativa_relacionada:
+                ini_id = self.iniciativa_relacionada.codigo or f"INI-{self.iniciativa_relacionada.id}"
+                self.codigo = f"{ini_id}-DOC"
+            else:
+                self.codigo = f"BIB-{uuid.uuid4().hex[:8].upper()}"
+
+        # Manejar formato y optimización de PDF
+        if self.archivo:
+            ext = os.path.splitext(self.archivo.name)[1].lower().replace('.', '').upper()
+            if ext:
+                self.formato = ext
+            
+            tamano = None
+            if ext == 'PDF':
+                archivo_opt, bytes_len = optimizar_archivo_pdf(self.archivo)
+                if archivo_opt:
+                    self.archivo = archivo_opt
+                    tamano = bytes_len
+                elif bytes_len:
+                    tamano = bytes_len
+                elif hasattr(self.archivo, 'size'):
+                    tamano = self.archivo.size
+            elif hasattr(self.archivo, 'size'):
+                tamano = self.archivo.size
+
+            if tamano:
+                if tamano > 1024 * 1024:
+                    self.tamano_legible = f"{tamano / (1024 * 1024):.2f} MB"
+                else:
+                    self.tamano_legible = f"{tamano / 1024:.1f} KB"
+
+        super().save(*args, **kwargs)
+
+
+class HitoProyectoBiblioteca(models.Model):
+    """
+    Hitos, fases o partes del proyecto o libro.
+    Ejemplo:
+    - 2026: Inicio de obras - Se hacen los primeros arreglos a la montaña.
+    - 2030: Obra finalizada - Se terminan construcciones de la infraestructura.
+    - 2032: Entrega al público - Con todos los sistemas terminados la represa funciona al 100%.
+    """
+    documento = models.ForeignKey(
+        DocumentoBiblioteca,
+        on_delete=models.CASCADE,
+        related_name='hitos',
+        help_text="Documento o proyecto al que pertenece este hito"
+    )
+    periodo = models.CharField(
+        max_length=120,
+        help_text="Periodo o año en CharField (ej: '2026', '2026 - 2030', '2030', '2032')"
+    )
+    titulo_etapa = models.CharField(
+        max_length=180,
+        help_text="Nombre de la etapa (ej: 'Inicio', 'Obra finalizada', 'Entrega al público')"
+    )
+    contexto = models.TextField(
+        help_text="Contexto detallado de este hito o fase (explicación con más de 100 caracteres)"
+    )
+    orden = models.PositiveIntegerField(default=1, help_text="Orden cronológico (1, 2, 3...)")
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Hito / Etapa del Proyecto"
+        verbose_name_plural = "Hitos y Etapas del Proyecto (Cronología)"
+        ordering = ['orden', 'id']
+
+    def __str__(self):
+        return f"{self.periodo} - {self.titulo_etapa}"
+

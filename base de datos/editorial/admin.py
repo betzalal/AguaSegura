@@ -4,6 +4,7 @@ from .models import (
     Noticia,
     ImagenNoticia,
     DocumentoBiblioteca,
+    HitoProyectoBiblioteca,
     AudioNoticia,
     VideoNoticia,
     ComentarioNoticia,
@@ -29,6 +30,15 @@ class VideoNoticiaInline(admin.TabularInline):
     model = VideoNoticia
     extra = 1
     fields = ('tipo', 'url_video', 'archivo', 'titulo', 'es_principal', 'activo')
+
+
+class DocumentoBibliotecaNoticiaInline(admin.TabularInline):
+    """Permite adjuntar expedientes técnicos, libros o normativas a la historia/noticia"""
+    model = DocumentoBiblioteca
+    fk_name = 'noticia_relacionada'
+    extra = 0
+    fields = ('titulo', 'codigo', 'tipo', 'periodo_anos', 'archivo', 'tamano_legible', 'estado')
+    readonly_fields = ('tamano_legible',)
 
 
 class ComentarioNoticiaInline(admin.TabularInline):
@@ -66,7 +76,13 @@ class NoticiaAdmin(admin.ModelAdmin):
     search_fields = ('titulo', 'codigo', 'bajada_resumen', 'contenido')
     prepopulated_fields = {'slug': ('titulo',)}
     raw_id_fields = ('iniciativa_relacionada', 'autor')
-    inlines = [ImagenNoticiaInline, VideoNoticiaInline, AudioNoticiaInline, ComentarioNoticiaInline]
+    inlines = [
+        ImagenNoticiaInline,
+        VideoNoticiaInline,
+        AudioNoticiaInline,
+        DocumentoBibliotecaNoticiaInline,
+        ComentarioNoticiaInline
+    ]
 
     def vista_portada(self, obj):
         if obj.foto_portada:
@@ -180,20 +196,42 @@ class ComentarioNoticiaAdmin(admin.ModelAdmin):
     imagen_preview.short_description = 'Imagen'
 
 
+class HitoProyectoBibliotecaInline(admin.StackedInline):
+    """Permite añadir fases, cronología y contexto (+100 caracteres) al proyecto o libro"""
+    model = HitoProyectoBiblioteca
+    extra = 1
+    fields = ('periodo', 'titulo_etapa', 'contexto', 'orden')
+
+
 @admin.register(DocumentoBiblioteca)
 class DocumentoBibliotecaAdmin(admin.ModelAdmin):
-    list_display = ('titulo', 'codigo', 'tipo', 'formato', 'pais', 'organizacion', 'destacado', 'estado', 'descarga_link')
+    list_display = (
+        'titulo',
+        'codigo',
+        'tipo',
+        'periodo_anos',
+        'pais',
+        'subido_por',
+        'noticia_relacionada',
+        'iniciativa_relacionada',
+        'destacado',
+        'estado',
+        'descarga_link'
+    )
     list_filter = ('tipo', 'formato', 'estado', 'destacado', 'pais')
-    search_fields = ('titulo', 'codigo', 'descripcion', 'autor_institucion')
+    search_fields = ('titulo', 'codigo', 'descripcion', 'periodo_anos', 'contexto_general', 'autor_institucion')
     prepopulated_fields = {'slug': ('titulo',)}
-    raw_id_fields = ('iniciativa_relacionada', 'organizacion')
+    raw_id_fields = ('noticia_relacionada', 'iniciativa_relacionada', 'subido_por', 'organizacion')
+    readonly_fields = ('tamano_legible', 'formato', 'creado_en', 'actualizado_en')
+    inlines = [HitoProyectoBibliotecaInline]
 
     def descarga_link(self, obj):
         if obj.archivo:
             return format_html(
                 '<a href="{}" target="_blank" style="color: #0284c7; font-weight: bold;">Descargar ({})</a>',
                 obj.archivo.url,
-                obj.formato or 'PDF'
+                obj.tamano_legible or obj.formato or 'PDF'
             )
         return "-"
     descarga_link.short_description = 'Archivo'
+

@@ -13,6 +13,7 @@ from .serializers import (
     NoticiaListSerializer,
     NoticiaDetalleSerializer,
     DocumentoBibliotecaSerializer,
+    DocumentoBibliotecaCreateSerializer,
     AudioNoticiaSerializer,
     VideoNoticiaSerializer,
     ComentarioListSerializer,
@@ -134,21 +135,29 @@ class ComentarioViewSet(viewsets.ModelViewSet):
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
-class DocumentoBibliotecaViewSet(viewsets.ReadOnlyModelViewSet):
+class DocumentoBibliotecaViewSet(viewsets.ModelViewSet):
     """
     Endpoints de Biblioteca:
-    GET /api/biblioteca/ -> Listado de documentos públicos (soporta ?pais=BO, ?tipo=ley_decreto, ?destacado=true, ?q=...)
-    GET /api/biblioteca/{slug}/ -> Detalle del documento por su slug
+    GET  /api/biblioteca/ -> Listado de documentos/libros/proyectos (soporta ?pais=BO, ?tipo=proyecto, ?noticia=slug, ?iniciativa=slug, ?destacado=true, ?q=...)
+    POST /api/biblioteca/ -> Registrar nuevo documento/proyecto con archivo PDF (optimización automática)
+    GET  /api/biblioteca/{slug}/ -> Detalle completo del proyecto/libro con hitos cronológicos
     """
-    queryset = DocumentoBiblioteca.objects.filter(estado='publicado').select_related(
-        'pais', 'iniciativa_relacionada', 'organizacion'
+    queryset = (
+        DocumentoBiblioteca.objects.filter(estado='publicado')
+        .select_related('pais', 'iniciativa_relacionada', 'noticia_relacionada', 'organizacion', 'subido_por')
+        .prefetch_related('hitos')
     )
-    serializer_class = DocumentoBibliotecaSerializer
     permission_classes = [AllowAny]
     lookup_field = 'slug'
 
+    def get_serializer_class(self):
+        if self.action in ['create', 'update', 'partial_update']:
+            return DocumentoBibliotecaCreateSerializer
+        return DocumentoBibliotecaSerializer
+
     def get_queryset(self):
         queryset = super().get_queryset()
+        
         pais = self.request.query_params.get('pais')
         if pais:
             queryset = queryset.filter(pais__codigo_iso__iexact=pais)
@@ -157,12 +166,33 @@ class DocumentoBibliotecaViewSet(viewsets.ReadOnlyModelViewSet):
         if tipo:
             queryset = queryset.filter(tipo=tipo)
 
+        noticia = self.request.query_params.get('noticia')
+        if noticia:
+            if noticia.isdigit():
+                queryset = queryset.filter(noticia_relacionada_id=int(noticia))
+            else:
+                queryset = queryset.filter(noticia_relacionada__slug=noticia)
+
+        iniciativa = self.request.query_params.get('iniciativa')
+        if iniciativa:
+            if iniciativa.isdigit():
+                queryset = queryset.filter(iniciativa_relacionada_id=int(iniciativa))
+            else:
+                queryset = queryset.filter(iniciativa_relacionada__slug=iniciativa)
+
         destacado = self.request.query_params.get('destacado')
         if destacado is not None:
             queryset = queryset.filter(destacado=(destacado.lower() in ['true', '1']))
 
         q = self.request.query_params.get('q')
         if q:
-            queryset = queryset.filter(titulo__icontains=q) | queryset.filter(descripcion__icontains=q)
+            queryset = (
+                queryset.filter(titulo__icontains=q) |
+                queryset.filter(descripcion__icontains=q) |
+                queryset.filter(codigo__icontains=q) |
+                queryset.filter(periodo_anos__icontains=q) |
+                queryset.filter(contexto_general__icontains=q)
+            )
 
         return queryset
+

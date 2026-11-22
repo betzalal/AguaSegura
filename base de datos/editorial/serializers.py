@@ -3,6 +3,7 @@ from .models import (
     Noticia,
     ImagenNoticia,
     DocumentoBiblioteca,
+    HitoProyectoBiblioteca,
     AudioNoticia,
     VideoNoticia,
     ComentarioNoticia,
@@ -294,17 +295,33 @@ class NoticiaDetalleSerializer(serializers.ModelSerializer):
         return obj.comentarios.filter(estado='visible').count()
 
 
+class HitoProyectoBibliotecaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = HitoProyectoBiblioteca
+        fields = ('id', 'periodo', 'titulo_etapa', 'contexto', 'orden')
+
+
 class DocumentoBibliotecaSerializer(serializers.ModelSerializer):
-    """Serializador para la biblioteca pública de documentos (PDFs, leyes, informes)"""
-    pais_nombre = serializers.CharField(source='pais.nombre', read_only=True)
-    pais_codigo = serializers.CharField(source='pais.codigo_iso', read_only=True)
-    bandera_url = serializers.CharField(source='pais.bandera_url', read_only=True)
-    organizacion_nombre = serializers.CharField(source='organizacion.nombre', read_only=True)
+    """
+    Serializador para la biblioteca pública de documentos, proyectos, libros y políticas.
+    Expone hitos/etapas cronológicas, conexiones con historias y mapa, y datos del autor.
+    """
+    pais_nombre = serializers.CharField(source='pais.nombre', read_only=True, default=None)
+    pais_codigo = serializers.CharField(source='pais.codigo_iso', read_only=True, default=None)
+    bandera_url = serializers.CharField(source='pais.bandera_url', read_only=True, default=None)
+    organizacion_nombre = serializers.CharField(source='organizacion.nombre', read_only=True, default=None)
     organizacion_logo = serializers.SerializerMethodField()
-    iniciativa_slug = serializers.CharField(source='iniciativa_relacionada.slug', read_only=True)
-    iniciativa_titulo = serializers.CharField(source='iniciativa_relacionada.titulo', read_only=True)
+    iniciativa_id = serializers.IntegerField(source='iniciativa_relacionada.id', read_only=True, default=None)
+    iniciativa_slug = serializers.CharField(source='iniciativa_relacionada.slug', read_only=True, default=None)
+    iniciativa_titulo = serializers.CharField(source='iniciativa_relacionada.titulo', read_only=True, default=None)
+    noticia_id = serializers.IntegerField(source='noticia_relacionada.id', read_only=True, default=None)
+    noticia_slug = serializers.CharField(source='noticia_relacionada.slug', read_only=True, default=None)
+    noticia_titulo = serializers.CharField(source='noticia_relacionada.titulo', read_only=True, default=None)
+    subido_por_nombre = serializers.CharField(source='subido_por.nombre_completo', read_only=True, default=None)
+    subido_por_email = serializers.CharField(source='subido_por.email', read_only=True, default=None)
     archivo_url = serializers.SerializerMethodField()
     tipo_display = serializers.CharField(source='get_tipo_display', read_only=True)
+    hitos = HitoProyectoBibliotecaSerializer(many=True, read_only=True)
 
     class Meta:
         model = DocumentoBiblioteca
@@ -319,13 +336,22 @@ class DocumentoBibliotecaSerializer(serializers.ModelSerializer):
             'archivo_url',
             'formato',
             'tamano_legible',
+            'periodo_anos',
+            'contexto_general',
+            'hitos',
+            'subido_por_nombre',
+            'subido_por_email',
             'pais_codigo',
             'pais_nombre',
             'bandera_url',
-            'organizacion_nombre',
-            'organizacion_logo',
+            'noticia_id',
+            'noticia_slug',
+            'noticia_titulo',
+            'iniciativa_id',
             'iniciativa_slug',
             'iniciativa_titulo',
+            'organizacion_nombre',
+            'organizacion_logo',
             'autor_institucion',
             'fecha_publicacion_original',
             'destacado',
@@ -339,3 +365,30 @@ class DocumentoBibliotecaSerializer(serializers.ModelSerializer):
         if obj.organizacion and obj.organizacion.logo:
             return obj.organizacion.logo.url
         return None
+
+
+class DocumentoBibliotecaCreateSerializer(serializers.ModelSerializer):
+    """Permite registrar un proyecto, libro o política con subida de archivo"""
+    class Meta:
+        model = DocumentoBiblioteca
+        fields = (
+            'id',
+            'codigo',
+            'titulo',
+            'slug',
+            'descripcion',
+            'tipo',
+            'archivo',
+            'periodo_anos',
+            'contexto_general',
+            'subido_por',
+            'pais',
+            'noticia_relacionada',
+            'iniciativa_relacionada',
+            'organizacion',
+            'autor_institucion',
+            'fecha_publicacion_original',
+            'destacado',
+            'estado',
+        )
+
