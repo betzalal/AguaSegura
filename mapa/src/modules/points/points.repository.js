@@ -1,27 +1,70 @@
 /**
  * ============================================================================
  * ARCHIVO: src/modules/points/points.repository.js
- * PROPOSITO: Capa de acceso a datos para Puntos del mapa (Proyectos, Politicas,
- *            Crisis, etc.).
- *            Interfaz unica: listar, obtenerPorId, crear, actualizar,
- *            generarSiguienteCodigo.
- * GUIA DE CAMBIOS:
- *   - Al migrar a PostgreSQL + PostGIS, cambia la lectura de points.json por
- *     queries SQL (usando ST_MakeEnvelope para bbox) sin tocar el servicio.
+ * PROPOSITO: Capa de acceso a datos para Puntos del mapa (Proyectos, Politicas).
+ *            MODO HIBRIDO RESILIENTE:
+ *            1. Consulta la API viva de Django (/api/mapa/puntos/).
+ *            2. Fusiona con el archivo points.json de respaldo para garantizar
+ *               que el mapa siempre tenga datos visibles de prueba (fallback).
  * ============================================================================
  */
 
+const config = require('../../config/env');
 const { readCollection, writeCollection } = require('../../utils/jsonStore');
 const { isPointInBbox } = require('../../utils/geo');
 
 const FILE_NAME = 'points.json';
 
 /**
+ * Consulta los puntos geolocalizados de iniciativas en Django con timeout seguro.
+ */
+async function obtenerPuntosDjango() {
+  try {
+    const res = await fetch(`${config.djangoApiUrl}/mapa/puntos/`, {
+      signal: AbortSignal.timeout(2500)
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (!Array.isArray(data)) return [];
+
+    return data.map((d) => ({
+      id: `pt-django-${d.id}`,
+      codigo: `PRY-${d.pais_codigo}-${String(d.id).padStart(4, '0')}`,
+      capa: String(d.capa || 'proyectos').toLowerCase(),
+      idea_id: d.tipo_especifico || 'general',
+      pais_iso: d.pais_codigo,
+      ciudad: d.nombre_lugar,
+      lat: Number(d.latitud),
+      lng: Number(d.longitud),
+      titulo: d.titulo,
+      resumen: d.resumen || '',
+      descripcion: d.resumen || '',
+      portada_url: d.foto_portada || '',
+      thumb_url: d.foto_portada || '',
+      noticia_slug: d.slug,
+      estado: d.estado_ejecucion || 'en_ejecucion',
+      estado_publicacion: 'publicado',
+      mock: false,
+      creado_en: new Date().toISOString()
+    }));
+  } catch (err) {
+    // Si Django no está disponible o está iniciando, fallback silencioso a points.json
+    return [];
+  }
+}
+
+/**
  * Lista puntos aplicando filtros opcionales.
  * Por defecto solo devuelve los que tienen estado_publicacion === 'publicado'.
  */
 async function listar(filtros = {}) {
-  const items = readCollection(FILE_NAME);
+  const mockItems = readCollection(FILE_NAME);
+  const djangoItems = await obtenerPuntosDjango();
+
+  // Fusionamos: puntos reales de Django tienen prioridad, más los ejemplos de fallback
+  const slugsDjango = new Set(djangoItems.map((p) => p.noticia_slug));
+  const fallbackMocks = mockItems.filter((p) => !slugsDjango.has(p.noticia_slug));
+  const items = [...djangoItems, ...fallbackMocks];
 
   const {
     incluirNoPublicados = false,
@@ -36,14 +79,14 @@ async function listar(filtros = {}) {
   } = filtros;
 
   return items.filter((pt) => {
-    // 1. Filtro de estado de publicacion (por seguridad: solo 'publicado' en GET publicos)
+    // 1. Filtro de estado de publicacion
     if (estado_publicacion) {
       if (pt.estado_publicacion !== estado_publicacion) return false;
     } else if (!incluirNoPublicados && pt.estado_publicacion !== 'publicado') {
       return false;
     }
 
-    // 2. Filtro por capa / categoria
+    // 2. Filtro por capa / categoria (proyectos | politicas)
     if (capa && pt.capa !== capa) return false;
 
     // 3. Filtro por idea / eje tematico
@@ -52,7 +95,7 @@ async function listar(filtros = {}) {
     // 4. Filtro por pais ISO (ej. BO, PE, CL)
     if (pais && pt.pais_iso.toUpperCase() !== String(pais).toUpperCase()) return false;
 
-    // 5. Filtro por estado operativo del punto (vigente, en_ejecucion, finalizado, etc.)
+    // 5. Filtro por estado operativo del punto
     if (estado && pt.estado !== estado) return false;
 
     // 6. Filtro por anio de fecha_inicio
@@ -81,14 +124,22 @@ async function listar(filtros = {}) {
 }
 
 /**
- * Obtiene un punto por su ID, codigo legible (ej. PRY-BO-0001) o noticia_slug.
+ * Obtiene un punto por su ID, codigo legible o noticia_slug.
  */
 async function obtenerPorId(idOrCodigo, { incluirNoPublicados = false } = {}) {
-  const items = readCollection(FILE_NAME);
   const needle = String(idOrCodigo);
-  const found = items.find(
+  const djangoItems = await obtenerPuntosDjango();
+  let found = djangoItems.find(
     (pt) => pt.id === needle || pt.codigo === needle || pt.noticia_slug === needle
   );
+
+  if (!found) {
+    const mockItems = readCollection(FILE_NAME);
+    found = mockItems.find(
+      (pt) => pt.id === needle || pt.codigo === needle || pt.noticia_slug === needle
+    );
+  }
+
   if (!found) return null;
   if (!incluirNoPublicados && found.estado_publicacion !== 'publicado') {
     return null;
@@ -109,7 +160,7 @@ async function generarSiguienteCodigo(prefijoCapa = 'PRY', paisIso = 'BO') {
 }
 
 /**
- * Crea un nuevo punto en el almacen.
+ * Crea un nuevo punto en el almacen local de respaldo.
  */
 async function crear(nuevoPunto) {
   const items = readCollection(FILE_NAME);
@@ -119,7 +170,7 @@ async function crear(nuevoPunto) {
 }
 
 /**
- * Actualiza un punto existente por id o codigo.
+ * Actualiza un punto existente en el almacen local de respaldo.
  */
 async function actualizar(idOrCodigo, cambios) {
   const items = readCollection(FILE_NAME);

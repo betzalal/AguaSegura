@@ -82,3 +82,69 @@ class ImagenNoticia(models.Model):
 
     def __str__(self):
         return f"Foto de {self.noticia.titulo}"
+
+
+class DocumentoBiblioteca(models.Model):
+    TIPO_CHOICES = [
+        ('politica_publica', 'Política Pública'),
+        ('ley_decreto', 'Ley / Decreto / Normativa'),
+        ('informe_tecnico', 'Informe Técnico / Estudio'),
+        ('guia_practica', 'Guía Práctica / Manual'),
+        ('investigacion', 'Libro / Investigación'),
+    ]
+    ESTADO_CHOICES = [
+        ('borrador', 'Borrador'),
+        ('publicado', 'Publicado'),
+        ('archivado', 'Archivado'),
+    ]
+
+    codigo = models.CharField(max_length=40, blank=True, null=True, help_text="Ej: DOC-BO-2026-001")
+    titulo = models.CharField(max_length=250)
+    slug = models.SlugField(max_length=250, unique=True, help_text="Identificador único para la URL")
+    descripcion = models.TextField(help_text="Resumen o descripción del contenido del documento")
+    tipo = models.CharField(max_length=30, choices=TIPO_CHOICES, default='informe_tecnico')
+    archivo = models.FileField(upload_to='biblioteca/documentos/', help_text="Archivo descargable (PDF, DOCX, etc.)")
+    formato = models.CharField(max_length=15, default='PDF', help_text="Ej: PDF, DOCX, EPUB")
+    tamano_legible = models.CharField(max_length=30, blank=True, null=True, help_text="Ej: 2.4 MB")
+    
+    # Enlaces relacionales opcionales
+    pais = models.ForeignKey(
+        'territorio.Pais',
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='documentos_biblioteca',
+        help_text="País emisor o relevante (dejar en blanco si es regional)"
+    )
+    iniciativa_relacionada = models.ForeignKey(
+        'iniciativas.Iniciativa',
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='documentos_biblioteca',
+        help_text="Proyecto o política del mapa asociado a este documento (opcional)"
+    )
+    organizacion = models.ForeignKey(
+        'organizaciones.Organizaciones',
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='documentos_biblioteca',
+        help_text="Organización emisora o autora del documento"
+    )
+    autor_institucion = models.CharField(max_length=200, blank=True, null=True, help_text="Ministerio, Autor o Entidad emisora")
+    fecha_publicacion_original = models.DateField(blank=True, null=True, help_text="Fecha oficial del documento")
+
+    destacado = models.BooleanField(default=False, help_text="Si está marcado, se resalta en la biblioteca")
+    estado = models.CharField(max_length=20, choices=ESTADO_CHOICES, default='publicado')
+    creado_en = models.DateTimeField(auto_now_add=True)
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Documento de Biblioteca"
+        verbose_name_plural = "Biblioteca de Documentos (Leyes, Guías, Informes)"
+        ordering = ['-creado_en']
+
+    def __str__(self):
+        return f"{self.codigo or 'DOC'} · {self.titulo} ({self.get_tipo_display()})"
+

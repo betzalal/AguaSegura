@@ -48,6 +48,8 @@ const envSchema = z.object({
 
   FLUTTER_CHANNEL_NAME: z.string().min(1).default('AguaSeguraChannel'),
 
+  DJANGO_API_URL: z.string().url().default('http://127.0.0.1:8000/api'),
+
   AUTH_MODE: z.enum(['mock', 'firebase']).default('mock'),
   MOCK_USER_ID: z.string().default('usr-dev-01'),
   MOCK_USER_EMAIL: z.string().default('colaborador@aguasegura.org'),
@@ -96,6 +98,7 @@ const config = Object.freeze({
 
   nominatimUserAgent: env.NOMINATIM_USER_AGENT,
   flutterChannelName: env.FLUTTER_CHANNEL_NAME,
+  djangoApiUrl: env.DJANGO_API_URL,
 
   auth: {
     mode: env.AUTH_MODE,
