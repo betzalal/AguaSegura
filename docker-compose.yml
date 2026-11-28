@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./base de datos
+      dockerfile: Dockerfile
+    container_name: aguasegura_backend
+    restart: always
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./base de datos/db.sqlite3:/app/db.sqlite3
+      - ./base de datos/media:/app/media
+      - ./base de datos/staticfiles:/app/staticfiles
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DEBUG=True
+    networks:
+      - aguasegura_net
+
+  mapa:
+    build:
+      context: ./mapa
+      dockerfile: Dockerfile
+    container_name: aguasegura_mapa
+    restart: always
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DJANGO_API_URL=http://backend:8000/api
+      - CORS_ORIGINS=https://aguasegura.org,https://www.aguasegura.org,https://api.aguasegura.org,https://mapa.aguasegura.org,http://144.91.118.73,http://localhost:5173
+      - FRAME_ANCESTORS='self' https://aguasegura.org https://www.aguasegura.org http://144.91.118.73 http://localhost:5173
+    depends_on:
+      - backend
+    networks:
+      - aguasegura_net
+
+networks:
+  aguasegura_net:
+    driver: bridge

@@ -14,28 +14,19 @@
  * ============================================================================
  */
 
-import '../styles/compartido.css';
-import './legal.css';
-
-import { montarHeader } from '../components/header';
-import { montarFooter } from '../components/footer';
 import {
-  obtenerPreferenciasCookies,
-  guardarPreferenciasCookies,
-  revocarConsentimientoCookies,
-  abrirModalConfiguracionCookies
+  obtenerPreferenciasCookies
 } from '../components/banner-cookies';
-import { eliminarSuscripcionYDatosPorCorreo } from '../core/db';
 import { escaparTexto } from '../core/firebase';
 
-interface DocLegal {
+export interface DocLegal {
   titulo: string;
   subtitulo: string;
   actualizado: string;
   cuerpoHtml: string;
 }
 
-const DOCUMENTOS_LEGALES: Record<string, DocLegal> = {
+export const DOCUMENTOS_LEGALES: Record<string, DocLegal> = {
   terminos: {
     titulo: 'Términos y Condiciones de Uso',
     subtitulo:
@@ -254,7 +245,7 @@ const DOCUMENTOS_LEGALES: Record<string, DocLegal> = {
   }
 };
 
-function renderGestorCookiesEnVivo(): string {
+export function renderGestorCookiesEnVivo(): string {
   const actual = obtenerPreferenciasCookies();
   const estadoTexto = actual
     ? `Consentimiento registrado el ${new Date(actual.fechaConsentimiento).toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (Versión ${actual.versionPolitica})`
@@ -314,93 +305,3 @@ function renderGestorCookiesEnVivo(): string {
     </div>
   `;
 }
-
-function inicializarLegal(): void {
-  montarHeader('');
-  montarFooter({ mostrarBandaSuscripcion: false });
-
-  const mainEl = document.getElementById('app-main');
-  if (!mainEl) return;
-
-  const docType = document.body.getAttribute('data-legal-doc') || 'terminos';
-  const doc = DOCUMENTOS_LEGALES[docType] || DOCUMENTOS_LEGALES.terminos;
-
-  mainEl.innerHTML = `
-    <section class="as-section">
-      <div class="as-container">
-        <div class="as-legal-doc-card">
-          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1.5rem;">
-            <a href="/terminos.html" class="as-btn ${docType === 'terminos' ? 'as-btn--primary' : 'as-btn--secondary'} as-btn--sm">Términos y condiciones</a>
-            <a href="/privacidad.html" class="as-btn ${docType === 'privacidad' ? 'as-btn--primary' : 'as-btn--secondary'} as-btn--sm">Política de privacidad</a>
-            <a href="/cookies.html" class="as-btn ${docType === 'cookies' ? 'as-btn--primary' : 'as-btn--secondary'} as-btn--sm">Política de cookies</a>
-            <a href="/moderacion.html" class="as-btn ${docType === 'moderacion' ? 'as-btn--primary' : 'as-btn--secondary'} as-btn--sm">Moderación y fuentes</a>
-          </div>
-
-          <article class="as-card" style="padding:2.5rem;">
-            <span class="as-eyebrow">MARCO LEGAL INTERNACIONAL (SUDAMÉRICA · ESPAÑA · UNIÓN EUROPEA) · ACTUALIZADO: ${doc.actualizado}</span>
-            <h1>${doc.titulo}</h1>
-            <p style="color:var(--color-texto-secundario);font-size:1.05rem;margin:0.5rem 0 2rem;">
-              ${doc.subtitulo}
-            </p>
-            <div class="as-story-body">
-              ${doc.cuerpoHtml}
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-  `;
-
-  // Hidratar gestor en vivo si estamos en /cookies.html
-  const cookiesManagerBox = document.getElementById('cookies-live-manager-box');
-  const actualizarCajaCookies = () => {
-    if (!cookiesManagerBox) return;
-    cookiesManagerBox.innerHTML = renderGestorCookiesEnVivo();
-
-    document.getElementById('legal-btn-accept-all')?.addEventListener('click', () => {
-      guardarPreferenciasCookies({ preferencias: true, analiticas: true, multimedia: true });
-      actualizarCajaCookies();
-    });
-
-    document.getElementById('legal-btn-reject-opt')?.addEventListener('click', () => {
-      guardarPreferenciasCookies({ preferencias: false, analiticas: false, multimedia: false });
-      actualizarCajaCookies();
-    });
-
-    document.getElementById('legal-btn-open-modal')?.addEventListener('click', () => {
-      abrirModalConfiguracionCookies();
-    });
-
-    document.getElementById('legal-btn-revoke')?.addEventListener('click', () => {
-      revocarConsentimientoCookies();
-      actualizarCajaCookies();
-      abrirModalConfiguracionCookies();
-    });
-  };
-
-  if (cookiesManagerBox) {
-    actualizarCajaCookies();
-    window.addEventListener('aguasegura:cookies-actualizadas', actualizarCajaCookies);
-  }
-
-  // Evento de borrado directo de correo en /privacidad.html
-  const privacyForm = document.getElementById('privacy-remove-email-form') as HTMLFormElement | null;
-  const privacyFeedback = document.getElementById('privacy-remove-feedback');
-  privacyForm?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const fd = new FormData(privacyForm);
-    const correo = String(fd.get('correo') || '').trim();
-    if (!correo) return;
-    const res = eliminarSuscripcionYDatosPorCorreo(correo);
-    if (privacyFeedback) {
-      privacyFeedback.innerHTML = `
-        <div class="as-alert as-alert--success" style="margin-top:0.85rem;">
-          ✅ El correo <strong>${escaparTexto(correo)}</strong> fue eliminado correctamente (${res.eliminados.join(', ') || 'Dado de baja'}).
-        </div>
-      `;
-    }
-    privacyForm.reset();
-  });
-}
-
-document.addEventListener('DOMContentLoaded', inicializarLegal);

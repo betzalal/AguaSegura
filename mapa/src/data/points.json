@@ -738,5 +738,37 @@
     "estado_publicacion": "en_revision",
     "mock": true,
     "creado_en": "2025-08-10T10:00:00.000Z"
+  },
+  {
+    "id": "cri-pe-titicaca-2026",
+    "codigo": "CRI-PE-2026-01",
+    "capa": "crisis",
+    "idea_id": "gestion_cuencas",
+    "pais_iso": "PE",
+    "ciudad": "Lago Titicaca, Puno (Perú / Bolivia)",
+    "lat": -15.8402,
+    "lng": -70.0219,
+    "titulo": "Lago Titicaca podría perder 80 centímetros de nivel hasta diciembre por déficit de lluvias y altas temperaturas en Puno",
+    "resumen": "El Senamhi advierte que el principal lago del altiplano ya perdió 63 cm en 2026 y prevé una reducción adicional de hasta 20 cm antes de finalizar el año.",
+    "descripcion": "El Servicio Nacional de Meteorología e Hidrología (Senamhi) de Puno reporta un déficit de precipitaciones de entre 30% y 60% en la zona altiplánica y temperaturas de hasta 24°C que aceleran la evaporación del Lago Titicaca.",
+    "portada_url": "http://localhost:5173/noticias/alerta-lago-titicaca-2026.jpg",
+    "thumb_url": "http://localhost:5173/noticias/alerta-lago-titicaca-2026.jpg",
+    "galeria": ["http://localhost:5173/noticias/alerta-lago-titicaca-2026.jpg"],
+    "documentos": [],
+    "noticia_slug": "lago-titicaca-podria-perder-80-centimetros-nivel-2026",
+    "promotor": "gobierno",
+    "alcance": "regional",
+    "estado": "en_ejecucion",
+    "fecha_inicio": "2026-11-18",
+    "resultados_verificados": true,
+    "fuentes": [
+      {
+        "nombre": "Infobae Perú / Senamhi Puno",
+        "url": "https://www.infobae.com/peru/2026/11/18/lago-titicaca-podria-perder-80-centimetros-de-nivel-hasta-diciembre-por-deficit-de-lluvias-y-altas-temperaturas-en-puno/"
+      }
+    ],
+    "estado_publicacion": "publicado",
+    "mock": false,
+    "creado_en": "2026-11-18T19:32:00.000Z"
   }
 ]

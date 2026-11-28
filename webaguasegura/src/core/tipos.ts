@@ -155,7 +155,7 @@ export interface Noticia {
   bajada: string;
   cuerpo: string; // HTML limpio
   portada: string;
-  tipo: 'proyecto' | 'politica' | 'avance' | 'opinion' | 'historia';
+  tipo: 'proyecto' | 'politica' | 'avance' | 'opinion' | 'historia' | 'alerta';
   refTipo: 'proyecto' | 'politica' | 'ninguno';
   refId?: string;
   paisIso: string;

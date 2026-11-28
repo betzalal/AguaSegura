@@ -167,3 +167,29 @@
   color: var(--color-texto-secundario);
 }
 
+.as-ranking-embed-card {
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+
+.as-ranking-embed-iframe {
+  width: 100%;
+  min-height: 820px;
+  border: 0;
+  display: block;
+  background: var(--color-blanco);
+}
+
+.as-ranking-guide-card {
+  width: 100%;
+  margin-top: 1.75rem;
+  padding: 1.75rem;
+}
+
+@media (max-width: 768px) {
+  .as-ranking-embed-iframe {
+    min-height: 980px;
+  }
+}
+

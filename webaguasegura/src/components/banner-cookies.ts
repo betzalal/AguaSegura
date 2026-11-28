@@ -92,10 +92,12 @@ export function revocarConsentimientoCookies(): void {
 
 /**
  * Abre el popout de configuración de cookies bajo demanda (por ejemplo desde
- * el enlace del footer o desde la página /cookies.html).
+ * el enlace del footer o desde la página /cookies).
  */
 export function abrirModalConfiguracionCookies(): void {
-  montarBannerCookies({ forzarAperturaModal: true });
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('aguasegura:abrir-config-cookies'));
+  }
 }
 
 export function montarBannerCookies(

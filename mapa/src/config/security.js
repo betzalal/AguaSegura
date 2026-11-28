@@ -14,6 +14,14 @@ const helmet = require('helmet');
 const cors = require('cors');
 const config = require('./env');
 
+function resolveDjangoOrigin() {
+  try {
+    return new URL(config.djangoApiUrl).origin;
+  } catch {
+    return 'http://127.0.0.1:8000';
+  }
+}
+
 /**
  * Construye el middleware de Helmet permitiendo el modo incrustado (iframe)
  * desde los dominios autorizados en FRAME_ANCESTORS y carga de teselas externas.
@@ -46,7 +54,10 @@ function buildHelmetMiddleware() {
           'https://*.maptiler.com',
           'https://tiles.stadiamaps.com',
           'https://flagcdn.com',
-          'https://images.unsplash.com'
+          'https://images.unsplash.com',
+          'http://144.91.118.73:8000',
+          'https://144.91.118.73',
+          resolveDjangoOrigin()
         ],
         connectSrc: [
           "'self'",
@@ -54,7 +65,10 @@ function buildHelmetMiddleware() {
           'https://*.basemaps.cartocdn.com',
           'https://server.arcgisonline.com',
           'https://api.maptiler.com',
-          'https://tiles.stadiamaps.com'
+          'https://tiles.stadiamaps.com',
+          'http://144.91.118.73:8000',
+          'https://144.91.118.73',
+          resolveDjangoOrigin()
         ],
         frameAncestors: config.frameAncestors,
         upgradeInsecureRequests: config.isProd ? [] : null

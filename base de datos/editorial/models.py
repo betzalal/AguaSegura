@@ -16,7 +16,50 @@ class Noticia(models.Model):
         ('archivado', 'Archivado'),
     ]
 
+    TIPO_NOTICIA_CHOICES = [
+        ('normal', 'Noticia / Reportaje'),
+        ('alerta', 'Alerta Hídrica Crítica (Solo Mapa Inicio)'),
+    ]
+
+    SEVERIDAD_ALERTA_CHOICES = [
+        ('alta', 'Alta'),
+        ('critica', 'Crítica'),
+    ]
+
     codigo = models.CharField(max_length=30, blank=True, null=True, help_text="Ej: agua-2026-001")
+    tipo_noticia = models.CharField(
+        max_length=15,
+        choices=TIPO_NOTICIA_CHOICES,
+        default='normal',
+        help_text="Si es 'alerta', se marca con naranja agresivo en el mapa de Inicio aunque no tenga proyecto ni política asociada"
+    )
+    severidad_alerta = models.CharField(
+        max_length=15,
+        choices=SEVERIDAD_ALERTA_CHOICES,
+        default='critica',
+        blank=True,
+        help_text="Nivel de urgencia cuando tipo_noticia es 'alerta'"
+    )
+    nombre_lugar = models.CharField(
+        max_length=150,
+        blank=True,
+        null=True,
+        help_text="Lugar exacto de la alerta o noticia (ej: Lago Titicaca, Copacabana / Puno)"
+    )
+    latitud = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        blank=True,
+        null=True,
+        help_text="Latitud para ubicar la alerta en el mapa sísmico de Inicio"
+    )
+    longitud = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        blank=True,
+        null=True,
+        help_text="Longitud para ubicar la alerta en el mapa sísmico de Inicio"
+    )
     titulo = models.CharField(max_length=250)
     slug = models.SlugField(max_length=250, unique=True, help_text="Identificador único para la URL web")
     bajada_resumen = models.CharField(max_length=300, help_text="Resumen periodístico corto para la tarjeta")

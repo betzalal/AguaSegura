@@ -58,6 +58,58 @@
 
 .as-nav { display: flex; align-items: center; gap: 0.35rem; }
 
+.as-nav__dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.as-nav__caret {
+  font-size: 0.72rem;
+  opacity: 0.7;
+  margin-left: 0.15rem;
+}
+
+.as-nav__submenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 205px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 0.4rem;
+  display: none;
+  flex-direction: column;
+  gap: 0.15rem;
+  z-index: 1150;
+}
+
+.as-nav__dropdown:hover .as-nav__submenu,
+.as-nav__dropdown:focus-within .as-nav__submenu {
+  display: flex;
+}
+
+.as-nav__submenu-link {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.52rem 0.75rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--color-azul-profundo);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.as-nav__submenu-link:hover,
+.as-nav__submenu-link.router-link-active {
+  background: var(--color-verde-agua-suave);
+  color: var(--color-verde-agua);
+}
+
 .as-nav__link {
   padding: 0.5rem 0.85rem;
   border-radius: var(--radius-sm);

@@ -14,13 +14,15 @@
  * ============================================================================
  */
 
-import '../styles/compartido.css';
 import './panel.css';
 
-import { montarHeader } from '../components/header';
-import { montarFooter } from '../components/footer';
 import { montarMapa } from '../modules/mapa';
-import { obtenerUsuarioActual, iniciarSesionDemoPorRol } from '../core/auth';
+import {
+  obtenerUsuarioActual,
+  iniciarSesionDemoPorRol,
+  sincronizarPerfilConBackend
+} from '../core/auth';
+import { getFirebaseIdToken } from '../core/api';
 import {
   puedeAccederAlPanel,
   puedePublicarDirecto,
@@ -47,12 +49,7 @@ import {
 import { escaparTexto } from '../core/firebase';
 import { NivelAdopcion } from '../core/tipos';
 
-function inicializarPanel(): void {
-  montarHeader('');
-  montarFooter({ mostrarBandaSuscripcion: false });
-
-  const mainEl = document.getElementById('app-main');
-  if (!mainEl) return;
+export function inicializarPanel(mainEl: HTMLElement): void {
 
   const params = new URLSearchParams(window.location.search);
   let tabActiva = params.get('tab') || 'nuevo-proyecto';
@@ -798,7 +795,10 @@ function inicializarPanel(): void {
   };
 
   renderPanel();
+  if (getFirebaseIdToken()) {
+    sincronizarPerfilConBackend().then((u) => {
+      if (u) renderPanel();
+    });
+  }
 }
-
-document.addEventListener('DOMContentLoaded', inicializarPanel);
 

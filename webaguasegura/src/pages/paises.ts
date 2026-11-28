@@ -13,11 +13,8 @@
  * ============================================================================
  */
 
-import '../styles/compartido.css';
 import './paises.css';
 
-import { montarHeader } from '../components/header';
-import { montarFooter } from '../components/footer';
 import { renderPanelAdopcionCompleto } from '../components/barra-adopcion';
 import { renderChipPais } from '../components/chip-pais';
 import { renderPanelAnaliticasIniciativas } from '../components/panel-analiticas-iniciativas';
@@ -32,38 +29,130 @@ import {
   DiagnosticoPaisIA
 } from '../core/ia-semanal';
 import { escaparTexto } from '../core/firebase';
+import {
+  fetchPaisesDjango,
+  fetchIniciativas,
+  fetchAdopcionActual,
+  fetchNoticias,
+  resolveMediaUrl,
+  type PaisDjango,
+  type IniciativaDetalleDjango,
+  type AdopcionActualDjango,
+  type NoticiaListDjango
+} from '../core/api';
 
-function renderTarjetaDiagnosticoPais(diag: DiagnosticoPaisIA): string {
-  const proyectosPais = obtenerProyectos({ soloPublicados: true, paisIso: diag.paisIso });
-  const politicasPais = obtenerPoliticas({ soloPublicados: true, paisIso: diag.paisIso });
+interface DatosPaisesApi {
+  paises: PaisDjango[] | null;
+  iniciativas: IniciativaDetalleDjango[] | null;
+  adopciones: AdopcionActualDjango[] | null;
+  noticias: NoticiaListDjango[] | null;
+}
+
+function renderTarjetaDiagnosticoPais(
+  diag: DiagnosticoPaisIA,
+  datosApi?: DatosPaisesApi
+): string {
+  const isoUpper = diag.paisIso.toUpperCase();
+  const paisApiMatch = datosApi?.paises?.find(
+    (p) => p.codigo_iso.toUpperCase() === isoUpper
+  );
+  const banderaUrl = resolveMediaUrl(paisApiMatch?.bandera_url) || diag.bandera;
+  const paisNombre = paisApiMatch?.nombre || diag.paisNombre;
+
+  const iniciativasPaisApi = (datosApi?.iniciativas || []).filter(
+    (ini) =>
+      ini.codigo?.toUpperCase().includes(`-${isoUpper}-`) ||
+      ini.pais_nombre?.toLowerCase() === paisNombre.toLowerCase()
+  );
+  const politicasApi = iniciativasPaisApi.filter(
+    (ini) => String(ini.capa).toUpperCase() === 'POLITICA'
+  );
+  const proyectosApi = iniciativasPaisApi.filter(
+    (ini) => String(ini.capa).toUpperCase() !== 'POLITICA'
+  );
+
+  const noticiasPaisApi = (datosApi?.noticias || [])
+    .filter((n) => (n.pais_codigo || '').toUpperCase() === isoUpper)
+    .slice(0, 3);
+
+  const adopcionesPaisApi = (datosApi?.adopciones || []).filter(
+    (a) => a.pais_codigo.toUpperCase() === isoUpper
+  );
+
+  const puntajeApiPromedio =
+    adopcionesPaisApi.length > 0
+      ? Number(
+          (
+            adopcionesPaisApi.reduce((acc, a) => acc + Number(a.nivel || 0), 0) /
+            adopcionesPaisApi.length
+          ).toFixed(1)
+        )
+      : diag.puntajePromedio11;
+
+  const proyectosPaisLocal = obtenerProyectos({ soloPublicados: true, paisIso: diag.paisIso });
+  const politicasPaisLocal = obtenerPoliticas({ soloPublicados: true, paisIso: diag.paisIso });
 
   const colorPuntaje =
-    diag.puntajePromedio11 >= 2.5
+    puntajeApiPromedio >= 2.5
       ? 'var(--color-verde-agua)'
-      : diag.puntajePromedio11 >= 0
+      : puntajeApiPromedio >= 0
         ? 'var(--color-espectro-centro)'
         : 'var(--color-espectro-izq)';
 
-  const pctBarra = Math.min(100, Math.max(8, Math.round(((diag.puntajePromedio11 + 5) / 10) * 100)));
+  const pctBarra = Math.min(100, Math.max(8, Math.round(((puntajeApiPromedio + 5) / 10) * 100)));
 
-  const itemsEvidenciaHtml = [
-    ...politicasPais.map(
-      (pol) => `
+  const itemsEvidenciaHtml =
+    iniciativasPaisApi.length > 0
+      ? [
+          ...politicasApi.map(
+            (pol) => `
       <a href="/noticia.html?slug=${encodeURIComponent(pol.slug)}" class="as-country-evidence-pill is-politica">
         <span>⚖️ ${escaparTexto(pol.codigo)}</span>
         <strong>${escaparTexto(pol.titulo)}</strong>
       </a>
     `
-    ),
-    ...proyectosPais.map(
-      (pry) => `
+          ),
+          ...proyectosApi.map(
+            (pry) => `
       <a href="/noticia.html?slug=${encodeURIComponent(pry.slug)}" class="as-country-evidence-pill is-proyecto">
         <span>💧 ${escaparTexto(pry.codigo)}</span>
         <strong>${escaparTexto(pry.titulo)}</strong>
       </a>
     `
-    )
-  ].join('');
+          )
+        ].join('')
+      : [
+          ...politicasPaisLocal.map(
+            (pol) => `
+      <a href="/noticia.html?slug=${encodeURIComponent(pol.slug)}" class="as-country-evidence-pill is-politica">
+        <span>⚖️ ${escaparTexto(pol.codigo)}</span>
+        <strong>${escaparTexto(pol.titulo)}</strong>
+      </a>
+    `
+          ),
+          ...proyectosPaisLocal.map(
+            (pry) => `
+      <a href="/noticia.html?slug=${encodeURIComponent(pry.slug)}" class="as-country-evidence-pill is-proyecto">
+        <span>💧 ${escaparTexto(pry.codigo)}</span>
+        <strong>${escaparTexto(pry.titulo)}</strong>
+      </a>
+    `
+          )
+        ].join('');
+
+  const noticiasPaisHtml =
+    noticiasPaisApi.length > 0
+      ? noticiasPaisApi
+          .map(
+            (n) => `
+        <a href="/noticia.html?slug=${encodeURIComponent(n.slug)}" class="as-country-evidence-pill">
+          <span>📰 ${escaparTexto(n.codigo || 'NOT')}</span>
+          <strong>${escaparTexto(n.titulo)}</strong>
+        </a>
+      `
+          )
+          .join('')
+      : '';
 
   return `
     <article
@@ -75,12 +164,12 @@ function renderTarjetaDiagnosticoPais(diag: DiagnosticoPaisIA): string {
       <div class="as-country-solution-card__head">
         <div style="display:flex;align-items:center;gap:0.85rem;">
           <img
-            src="${escaparTexto(diag.bandera)}"
-            alt="${escaparTexto(diag.paisNombre)}"
+            src="${escaparTexto(banderaUrl)}"
+            alt="${escaparTexto(paisNombre)}"
             style="width:42px;height:28px;border-radius:4px;object-fit:cover;box-shadow:0 2px 6px rgba(0,0,0,0.15);"
           />
           <div>
-            <h3 style="font-size:1.35rem;margin:0;">${escaparTexto(diag.paisNombre)} (${escaparTexto(diag.paisIso)})</h3>
+            <h3 style="font-size:1.35rem;margin:0;">${escaparTexto(paisNombre)} (${escaparTexto(diag.paisIso)})</h3>
             <span style="font-size:0.8rem;font-weight:700;color:${colorPuntaje};">
               ${escaparTexto(diag.etiquetaEstado)} · Nivel ${diag.nivelPredominante}
             </span>
@@ -92,7 +181,7 @@ function renderTarjetaDiagnosticoPais(diag: DiagnosticoPaisIA): string {
             Índice API (-5 a +5)
           </div>
           <div style="font-size:1.55rem;font-weight:800;color:${colorPuntaje};">
-            ${diag.puntajePromedio11 > 0 ? `+${diag.puntajePromedio11}` : diag.puntajePromedio11}
+            ${puntajeApiPromedio > 0 ? `+${puntajeApiPromedio}` : puntajeApiPromedio}
           </div>
         </div>
       </div>
@@ -139,15 +228,16 @@ function renderTarjetaDiagnosticoPais(diag: DiagnosticoPaisIA): string {
         </div>
       </div>
 
-      <!-- Proyectos y Políticas registrados en este país -->
+      <!-- Proyectos, Políticas y Noticias registrados en este país -->
       <div style="border-top:1px solid var(--color-borde);padding-top:0.9rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;">
         <div style="display:flex;flex-wrap:wrap;gap:0.5rem;flex:1;">
           ${itemsEvidenciaHtml ||
     `<span style="font-size:0.84rem;color:var(--color-texto-secundario);">Sin políticas ni proyectos verificados aún en este país. <a href="/panel.html" style="font-weight:700;color:var(--color-verde-agua);">Cargar el primero →</a></span>`
     }
+          ${noticiasPaisHtml}
         </div>
         <a href="/mapa.html?pais=${encodeURIComponent(diag.paisIso)}" class="as-btn as-btn--secondary as-btn--sm">
-          📍 Ver ${escaparTexto(diag.paisNombre)} en el mapa
+          📍 Ver ${escaparTexto(paisNombre)} en el mapa
         </a>
       </div>
     </article>
@@ -174,12 +264,7 @@ async function verificarEstadoApiRanking(badgeEl: HTMLElement | null): Promise<v
 
 }
 
-function inicializarPaises(): void {
-  montarHeader('paises');
-  montarFooter({ mostrarBandaSuscripcion: true });
-
-  const mainEl = document.getElementById('app-main');
-  if (!mainEl) return;
+export function inicializarPaises(mainEl: HTMLElement): void {
 
   const informePublicado = obtenerInformePublicadoIA();
   const paises = [...obtenerPaises()].sort((a, b) =>
@@ -191,6 +276,7 @@ function inicializarPaises(): void {
 
   let ideaActiva = 'cosecha_lluvia';
   let filtroPaisIso = 'TODOS';
+  let datosApi: DatosPaisesApi | undefined;
 
   const barraBanderasDirectaHtml = `
     <nav class="as-flags-jump-bar" aria-label="Acceso directo por bandera a los datos de cada país">
@@ -424,7 +510,9 @@ function inicializarPaises(): void {
         ? hojaDeRutaOrdenada
         : hojaDeRutaOrdenada.filter((d) => d.paisIso === filtroPaisIso);
 
-    cardsContainer.innerHTML = listaFiltrada.map((d) => renderTarjetaDiagnosticoPais(d)).join('');
+    cardsContainer.innerHTML = listaFiltrada
+      .map((d) => renderTarjetaDiagnosticoPais(d, datosApi))
+      .join('');
   });
 
   // Evento en la barra superior de banderas debajo del menú: salta directo a los datos de ese país
@@ -444,7 +532,7 @@ function inicializarPaises(): void {
         el.classList.toggle('is-active', el.getAttribute('data-filter-pais') === 'TODOS');
       });
       cardsContainer.innerHTML = hojaDeRutaOrdenada
-        .map((d) => renderTarjetaDiagnosticoPais(d))
+        .map((d) => renderTarjetaDiagnosticoPais(d, datosApi))
         .join('');
     }
 
@@ -455,7 +543,45 @@ function inicializarPaises(): void {
       window.setTimeout(() => cardDestino.classList.remove('is-jump-highlighted'), 2200);
     }
   });
-}
 
-document.addEventListener('DOMContentLoaded', inicializarPaises);
+  // Hidratación en vivo desde Django REST Framework (con fallback silencioso a db.ts / ia-semanal.ts)
+  Promise.all([
+    fetchPaisesDjango(),
+    fetchIniciativas(),
+    fetchAdopcionActual(),
+    fetchNoticias()
+  ]).then(([paisesRes, iniciativasRes, adopcionesRes, noticiasRes]) => {
+    if (!paisesRes && !iniciativasRes && !adopcionesRes && !noticiasRes) return;
+    datosApi = {
+      paises: paisesRes,
+      iniciativas: iniciativasRes,
+      adopciones: adopcionesRes,
+      noticias: noticiasRes
+    };
+
+    if (paisesRes && paisesRes.length > 0 && topFlagsList) {
+      topFlagsList.querySelectorAll<HTMLAnchorElement>('[data-jump-pais]').forEach((link) => {
+        const iso = (link.getAttribute('data-jump-pais') || '').toUpperCase();
+        const match = paisesRes.find((p) => p.codigo_iso.toUpperCase() === iso);
+        if (match) {
+          const img = link.querySelector('img');
+          const nameEl = link.querySelector('.as-flag-jump-item__name');
+          const urlBandera = resolveMediaUrl(match.bandera_url);
+          if (img && urlBandera) img.src = urlBandera;
+          if (nameEl && match.nombre) nameEl.textContent = match.nombre;
+        }
+      });
+    }
+
+    if (cardsContainer) {
+      const listaActual =
+        filtroPaisIso === 'TODOS'
+          ? hojaDeRutaOrdenada
+          : hojaDeRutaOrdenada.filter((d) => d.paisIso === filtroPaisIso);
+      cardsContainer.innerHTML = listaActual
+        .map((d) => renderTarjetaDiagnosticoPais(d, datosApi))
+        .join('');
+    }
+  });
+}
 

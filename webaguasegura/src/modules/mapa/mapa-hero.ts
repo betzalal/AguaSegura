@@ -19,10 +19,11 @@
 
 import { obtenerProyectos, obtenerPoliticas, obtenerNoticiaPorId } from '../../core/db';
 import { escaparTexto } from '../../core/firebase';
+import { fetchPuntosMapa, fetchIniciativas, fetchAlertasNoticias } from '../../core/api';
 
 interface EventoSismicoHero {
   id: string;
-  capa: 'politicas' | 'proyectos';
+  capa: 'politicas' | 'proyectos' | 'alertas';
   titulo: string;
   lugar: string;
   lat: number;
@@ -31,6 +32,20 @@ interface EventoSismicoHero {
   fechaTimestamp: number;
   esReciente: boolean;
 }
+
+const ALERTAS_RESPALDO_INICIO: EventoSismicoHero[] = [
+  {
+    id: 'alerta-titicaca-60cm',
+    capa: 'alertas',
+    titulo: 'ALERTA: Lago Titicaca ya perdió 63 cm y podría caer 80 cm hasta diciembre',
+    lugar: 'Lago Titicaca, Puno (Perú / Bolivia)',
+    lat: -15.8402,
+    lng: -70.0219,
+    noticiaSlug: 'lago-titicaca-podria-perder-80-centimetros-nivel-2026',
+    fechaTimestamp: Date.parse('2026-11-18T19:32:00Z'),
+    esReciente: true
+  }
+];
 
 /**
  * Proyecta [lng, lat] de Sudamérica sobre el recorte continental de
@@ -109,11 +124,92 @@ function construirColaSismicaPriorizada(): EventoSismicoHero[] {
   // Para que los recién subidos tengan más aceptación/frecuencia en el bucle,
   // abrimos con los 4 más nuevos y luego recorremos toda la cola ordenada
   const masNuevos = intercalados.slice(0, 4);
-  return [...masNuevos, ...intercalados];
+  return [...ALERTAS_RESPALDO_INICIO, ...masNuevos, ...intercalados];
+}
+
+async function construirColaSismicaDesdeApi(): Promise<EventoSismicoHero[]> {
+  try {
+    const [puntos, iniciativas, alertasApi] = await Promise.all([
+      fetchPuntosMapa(),
+      fetchIniciativas(),
+      fetchAlertasNoticias()
+    ]);
+
+    const eventosAlertas: EventoSismicoHero[] = (alertasApi || [])
+      .filter((a) => a.latitud !== null && a.latitud !== undefined && a.longitud !== null && a.longitud !== undefined)
+      .map((a) => ({
+        id: `api-alerta-${a.id}`,
+        capa: 'alertas' as const,
+        titulo: `ALERTA: ${a.titulo}`,
+        lugar: a.nombre_lugar || a.pais_nombre || 'Sudamérica',
+        lat: Number(a.latitud),
+        lng: Number(a.longitud),
+        noticiaSlug: a.slug,
+        fechaTimestamp: Date.parse(a.fecha_publicacion || '') || Date.now(),
+        esReciente: true
+      }))
+      .filter((a) => !Number.isNaN(a.lat) && !Number.isNaN(a.lng));
+
+    const alertasFinales = eventosAlertas.length > 0 ? eventosAlertas : ALERTAS_RESPALDO_INICIO;
+
+    const fechaPorSlug = new Map<string, number>();
+    const lugarPorSlug = new Map<string, string>();
+    if (iniciativas) {
+      for (const ini of iniciativas) {
+        const ts = Date.parse(ini.fecha_creacion || '');
+        if (!Number.isNaN(ts)) fechaPorSlug.set(ini.slug, ts);
+        if (ini.lugar) lugarPorSlug.set(ini.slug, ini.lugar);
+      }
+    }
+
+    if (puntos && puntos.length > 0) {
+      const eventosPoliticas: EventoSismicoHero[] = [];
+      const eventosProyectos: EventoSismicoHero[] = [];
+
+      for (const pt of puntos) {
+        const lat = Number(pt.latitud);
+        const lng = Number(pt.longitud);
+        if (Number.isNaN(lat) || Number.isNaN(lng)) continue;
+        const esPolitica = String(pt.capa).toUpperCase() === 'POLITICA';
+        const ev: EventoSismicoHero = {
+          id: `api-pt-${pt.id}`,
+          capa: esPolitica ? 'politicas' : 'proyectos',
+          titulo: pt.titulo,
+          lugar: pt.nombre_lugar || lugarPorSlug.get(pt.slug) || pt.pais_nombre,
+          lat,
+          lng,
+          noticiaSlug: pt.slug,
+          fechaTimestamp: fechaPorSlug.get(pt.slug) || pt.iniciativa_id || pt.id,
+          esReciente: false
+        };
+        if (esPolitica) eventosPoliticas.push(ev);
+        else eventosProyectos.push(ev);
+      }
+
+      eventosPoliticas.sort((a, b) => b.fechaTimestamp - a.fechaTimestamp);
+      eventosProyectos.sort((a, b) => b.fechaTimestamp - a.fechaTimestamp);
+      eventosPoliticas.slice(0, 3).forEach((e) => (e.esReciente = true));
+      eventosProyectos.slice(0, 3).forEach((e) => (e.esReciente = true));
+
+      const intercalados: EventoSismicoHero[] = [];
+      const maxLen = Math.max(eventosPoliticas.length, eventosProyectos.length);
+      for (let i = 0; i < maxLen; i++) {
+        if (i < eventosPoliticas.length) intercalados.push(eventosPoliticas[i]);
+        if (i < eventosProyectos.length) intercalados.push(eventosProyectos[i]);
+      }
+
+      if (intercalados.length > 0) {
+        return [...alertasFinales, ...intercalados.slice(0, 4), ...intercalados];
+      }
+    }
+  } catch {
+    // Fallback silencioso a datos locales
+  }
+  return construirColaSismicaPriorizada();
 }
 
 export async function montarMapaHero(contenedor: HTMLElement): Promise<void> {
-  const colaSismica = construirColaSismicaPriorizada();
+  const colaSismica = await construirColaSismicaDesdeApi();
 
   contenedor.innerHTML = `
     <div class="as-seismic-hero" id="seismic-hero-root">
@@ -209,6 +305,10 @@ export async function montarMapaHero(contenedor: HTMLElement): Promise<void> {
           <span class="as-seismic-legend__item">
             <i class="as-seismic-dot-sample as-seismic-dot-sample--proyecto"></i>
             Punto Amarillo: Nuevo Proyecto
+          </span>
+          <span class="as-seismic-legend__item">
+            <i class="as-seismic-dot-sample as-seismic-dot-sample--alerta"></i>
+            Punto Naranja: Alerta Hídrica Crítica
           </span>
         </div>
       </div>
@@ -322,8 +422,12 @@ export async function montarMapaHero(contenedor: HTMLElement): Promise<void> {
     indiceActual = (indiceActual + 1) % colaSismica.length;
 
     const [leftPct, topPct] = proyectarEnMapaWebp(evento.lng, evento.lat);
-    const esPolitica = evento.capa === 'politicas';
-    const claseColor = esPolitica ? 'as-seismic-node--red' : 'as-seismic-node--yellow';
+    const claseColor =
+      evento.capa === 'alertas'
+        ? 'as-seismic-node--orange'
+        : evento.capa === 'politicas'
+          ? 'as-seismic-node--red'
+          : 'as-seismic-node--yellow';
     const cardPosClass =
       topPct < 22 ? 'as-seismic-card--bottom' : leftPct > 72 ? 'as-seismic-card--left' : '';
 

@@ -1,57 +1,169 @@
-
 /**
  * ============================================================================
  * ARCHIVO: src/modules/points/points.repository.js
  * PROPOSITO: Capa de acceso a datos para Puntos del mapa (Proyectos, Politicas).
  *            MODO HIBRIDO RESILIENTE:
- *            1. Consulta la API viva de Django (/api/mapa/puntos/).
+ *            1. Consulta la API viva de Django (/api/mapa/puntos/ y /api/iniciativas/).
  *            2. Fusiona con el archivo points.json de respaldo para garantizar
  *               que el mapa siempre tenga datos visibles de prueba (fallback).
  * ============================================================================
  */
 
-const config = require('../../config/env');
 const { readCollection, writeCollection } = require('../../utils/jsonStore');
 const { isPointInBbox } = require('../../utils/geo');
+const { fetchDjangoList, normalizeCapaSlug } = require('../../utils/djangoClient');
 
 const FILE_NAME = 'points.json';
 
+function inferIdeaId(punto, iniciativa) {
+  const raw = iniciativa?.idea_nombre || punto.tipo_especifico || '';
+  const normalized = String(raw)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  if (normalized.includes('lluvia') || normalized.includes('cosecha')) return 'cosecha_lluvia';
+  if (normalized.includes('riego') || normalized.includes('goteo')) return 'riego_goteo';
+  if (normalized.includes('filtra') || normalized.includes('potabili')) return 'filtracion_domestica';
+  if (normalized.includes('saneamiento')) return 'saneamiento_comunitario';
+  if (normalized.includes('reuso') || normalized.includes('tratamiento')) return 'reuso_aguas';
+  if (normalized.includes('cuenca') || normalized.includes('vertiente')) return 'gestion_cuencas';
+  return 'general';
+}
+
+function inferPromotor(entidadResponsable) {
+  const txt = String(entidadResponsable || '').toLowerCase();
+  if (!txt) return 'gobierno';
+  if (txt.includes('ministerio') || txt.includes('alcaldia') || txt.includes('estado') || txt.includes('municipio')) {
+    return 'gobierno';
+  }
+  if (txt.includes('universidad') || txt.includes('instituto')) return 'academia';
+  if (txt.includes('ong') || txt.includes('fundacion')) return 'ong';
+  return 'mixto';
+}
+
+function parseFuentes(enlacesRaw, entidadResponsable) {
+  if (!enlacesRaw) return [];
+  return String(enlacesRaw)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((url) => ({
+      nombre: entidadResponsable || 'Fuente oficial',
+      url
+    }));
+}
+
 /**
- * Consulta los puntos geolocalizados de iniciativas en Django con timeout seguro.
+ * Consulta los puntos geolocalizados de iniciativas en Django con timeout seguro
+ * y los enriquece con /api/iniciativas/ si esta disponible.
  */
 async function obtenerPuntosDjango() {
-  try {
-    const res = await fetch(`${config.djangoApiUrl}/mapa/puntos/`, {
-      signal: AbortSignal.timeout(2500)
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    if (!Array.isArray(data)) return [];
+  const [puntosRaw, iniciativasRaw, alertasRaw] = await Promise.all([
+    fetchDjangoList('/mapa/puntos/'),
+    fetchDjangoList('/iniciativas/'),
+    fetchDjangoList('/noticias/alertas/')
+  ]);
 
-    return data.map((d) => ({
-      id: `pt-django-${d.id}`,
-      codigo: `PRY-${d.pais_codigo}-${String(d.id).padStart(4, '0')}`,
-      capa: String(d.capa || 'proyectos').toLowerCase(),
-      idea_id: d.tipo_especifico || 'general',
-      pais_iso: d.pais_codigo,
-      ciudad: d.nombre_lugar,
-      lat: Number(d.latitud),
-      lng: Number(d.longitud),
-      titulo: d.titulo,
-      resumen: d.resumen || '',
-      descripcion: d.resumen || '',
-      portada_url: d.foto_portada || '',
-      thumb_url: d.foto_portada || '',
-      noticia_slug: d.slug,
-      estado: d.estado_ejecucion || 'en_ejecucion',
-      estado_publicacion: 'publicado',
-      mock: false,
-      creado_en: new Date().toISOString()
-    }));
-  } catch (err) {
-    // Si Django no está disponible o está iniciando, fallback silencioso a points.json
-    return [];
+  const iniciativasBySlug = new Map();
+  const iniciativasById = new Map();
+  if (Array.isArray(iniciativasRaw)) {
+    for (const ini of iniciativasRaw) {
+      if (ini.slug) iniciativasBySlug.set(ini.slug, ini);
+      if (ini.id != null) iniciativasById.set(ini.id, ini);
+    }
   }
+
+  const puntosMapeados = Array.isArray(puntosRaw)
+    ? puntosRaw.map((d) => {
+        const ini =
+          iniciativasBySlug.get(d.slug) || iniciativasById.get(d.iniciativa_id) || null;
+        const capa = normalizeCapaSlug(d.capa || ini?.capa);
+        const paisIso = String(d.pais_codigo || '').toUpperCase();
+        const prefijo = capa === 'politicas' ? 'POL' : capa === 'crisis' ? 'CRI' : 'PRY';
+        const galeria = Array.isArray(ini?.imagenes)
+          ? ini.imagenes.map((img) => img.imagen_url).filter(Boolean)
+          : d.foto_portada
+            ? [d.foto_portada]
+            : [];
+
+        return {
+          id: `pt-django-${d.id}`,
+          codigo: ini?.codigo || `${prefijo}-${paisIso}-${String(d.id).padStart(4, '0')}`,
+          capa,
+          idea_id: inferIdeaId(d, ini),
+          pais_iso: paisIso,
+          ciudad: d.nombre_lugar || ini?.lugar || '',
+          lat: Number(d.latitud),
+          lng: Number(d.longitud),
+          titulo: d.titulo,
+          resumen: d.resumen || ini?.resumen_tarjeta || '',
+          descripcion: ini?.datos_completos || d.resumen || '',
+          portada_url: d.foto_portada || galeria[0] || '',
+          thumb_url: d.foto_portada || galeria[0] || '',
+          galeria,
+          documentos: [],
+          noticia_slug: d.slug,
+          promotor: inferPromotor(ini?.entidad_responsable),
+          alcance: 'regional',
+          estado: d.estado_ejecucion || ini?.estado_ejecucion || 'en_ejecucion',
+          fecha_inicio: ini?.fecha_creacion
+            ? String(ini.fecha_creacion).slice(0, 10)
+            : new Date().toISOString().slice(0, 10),
+          resultados_verificados: false,
+          fuentes: parseFuentes(ini?.enlaces_fuentes, ini?.entidad_responsable),
+          estado_publicacion: 'publicado',
+          destacado_home: true,
+          modelo_exportado: false,
+          implementacion_masiva: false,
+          mock: false,
+          creado_en: ini?.fecha_creacion || new Date().toISOString()
+        };
+      })
+    : [];
+
+  const alertasMapeadas = Array.isArray(alertasRaw)
+    ? alertasRaw
+        .filter((a) => a.latitud !== null && a.latitud !== undefined && a.longitud !== null && a.longitud !== undefined)
+        .map((a) => {
+          const paisIso = String(a.pais_codigo || 'BO').toUpperCase();
+          return {
+            id: `alerta-django-${a.id}`,
+            codigo: a.codigo || `CRI-${paisIso}-${String(a.id).padStart(4, '0')}`,
+            capa: 'crisis',
+            idea_id: 'gestion_cuencas',
+            pais_iso: paisIso,
+            ciudad: a.nombre_lugar || a.pais_nombre || 'Sudamérica',
+            lat: Number(a.latitud),
+            lng: Number(a.longitud),
+            titulo: a.titulo,
+            resumen: a.bajada_resumen || '',
+            descripcion: a.contenido || a.bajada_resumen || '',
+            portada_url: a.foto_portada_url || '',
+            thumb_url: a.foto_portada_url || '',
+            galeria: a.foto_portada_url ? [a.foto_portada_url] : [],
+            documentos: [],
+            noticia_slug: a.slug,
+            promotor: 'gobierno',
+            alcance: 'regional',
+            estado: a.severidad_alerta === 'alta' ? 'en_discusion' : 'en_ejecucion',
+            fecha_inicio: a.fecha_publicacion
+              ? String(a.fecha_publicacion).slice(0, 10)
+              : new Date().toISOString().slice(0, 10),
+            resultados_verificados: false,
+            fuentes: [],
+            estado_publicacion: 'publicado',
+            destacado_home: true,
+            modelo_exportado: false,
+            implementacion_masiva: false,
+            mock: false,
+            creado_en: a.fecha_publicacion || new Date().toISOString()
+          };
+        })
+        .filter((pt) => !Number.isNaN(pt.lat) && !Number.isNaN(pt.lng))
+    : [];
+
+  return [...puntosMapeados, ...alertasMapeadas];
 }
 
 /**
@@ -62,7 +174,7 @@ async function listar(filtros = {}) {
   const mockItems = readCollection(FILE_NAME);
   const djangoItems = await obtenerPuntosDjango();
 
-  // Fusionamos: puntos reales de Django tienen prioridad, más los ejemplos de fallback
+  // Fusionamos: puntos reales de Django tienen prioridad, mas los ejemplos de fallback
   const slugsDjango = new Set(djangoItems.map((p) => p.noticia_slug));
   const fallbackMocks = mockItems.filter((p) => !slugsDjango.has(p.noticia_slug));
   const items = [...djangoItems, ...fallbackMocks];
@@ -80,37 +192,26 @@ async function listar(filtros = {}) {
   } = filtros;
 
   return items.filter((pt) => {
-    // 1. Filtro de estado de publicacion
     if (estado_publicacion) {
       if (pt.estado_publicacion !== estado_publicacion) return false;
     } else if (!incluirNoPublicados && pt.estado_publicacion !== 'publicado') {
       return false;
     }
 
-    // 2. Filtro por capa / categoria (proyectos | politicas)
     if (capa && pt.capa !== capa) return false;
-
-    // 3. Filtro por idea / eje tematico
     if (idea && pt.idea_id !== idea) return false;
-
-    // 4. Filtro por pais ISO (ej. BO, PE, CL)
     if (pais && pt.pais_iso.toUpperCase() !== String(pais).toUpperCase()) return false;
-
-    // 5. Filtro por estado operativo del punto
     if (estado && pt.estado !== estado) return false;
 
-    // 6. Filtro por anio de fecha_inicio
     if (anio) {
       const ptYear = pt.fecha_inicio ? String(pt.fecha_inicio).slice(0, 4) : '';
       if (ptYear !== String(anio)) return false;
     }
 
-    // 7. Filtro por bounding box [minLng, minLat, maxLng, maxLat]
     if (bbox && Array.isArray(bbox) && bbox.length === 4) {
       if (!isPointInBbox(pt.lat, pt.lng, bbox)) return false;
     }
 
-    // 8. Busqueda de texto libre en titulo, resumen, ciudad o codigo
     if (texto && String(texto).trim() !== '') {
       const q = String(texto).trim().toLowerCase();
       const haystack = [pt.titulo, pt.resumen, pt.descripcion, pt.ciudad, pt.codigo]

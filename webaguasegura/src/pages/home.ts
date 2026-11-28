@@ -1,25 +1,20 @@
 /**
  * ============================================================================
  * ARCHIVO: src/pages/home.ts
- * PROPOSITO: Página de Inicio completa (Parte 1.3 del Documento Maestro):
- *            - Sección 1: Hero Centro de Comando (SVG Sudamérica con pulsos +
- *              Avisos recientes) + Barra de Cifras con marcador [VERIFICAR].
+ * PROPOSITO: Página de Inicio completa conectada a Django REST Framework,
+ *            microservicio Mapa (/api/v1/ranking) y fallback resiliente local:
+ *            - Sección 1: Hero Centro de Comando (/api/mapa/puntos/ + /api/iniciativas/).
  *            - Sección 2: Últimas Novedades estilo Ground News:
- *              * Pantalla A: Feed de historias (2/3) + Panel Adopción Regional (1/3).
- *              * Pantalla B: ¿Dónde está tu país? (Selector de país + Matriz
- *                filas=ideas, columnas=niveles 0 a 4 + Evidencias que hicieron
- *                avanzar a ese país + Opción de ver el comparador VPS -5 a +5).
- *            - Sección 3: Qué es Agua Segura.
- *            - Sección 4: Cómo me vuelvo parte de Agua Segura (4 tarjetas).
- *            - Sección 5: Las partes de Agua Segura (4 formas de proteger el agua).
+ *              * Pantalla A: Feed de historias (/api/noticias/) + Panel Adopción
+ *                Regional (/api/v1/ranking o /api/adopcion/actual/ + /api/escalapuntaje/).
+ *              * Pantalla B: ¿Dónde está tu país? (Matriz nacional con puntajes reales).
+ *              * Bloque nuevo debajo de "¿Dónde está tu país?": Últimos 6 proyectos
+ *                por orden de subida (/api/iniciativas/ ordenados desc).
  * ============================================================================
  */
 
-import '../styles/compartido.css';
 import './home.css';
 
-import { montarHeader } from '../components/header';
-import { montarFooter } from '../components/footer';
 import { renderTarjetaNoticia } from '../components/tarjeta-noticia';
 import { renderPanelAdopcionCompleto } from '../components/barra-adopcion';
 import { renderChipPais } from '../components/chip-pais';
@@ -29,17 +24,320 @@ import {
   obtenerNoticias,
   obtenerIdeas,
   obtenerPaises,
-  obtenerAdopciones
+  obtenerAdopciones,
+  obtenerProyectos
 } from '../core/db';
 import { escaparTexto } from '../core/firebase';
+import {
+  fetchNoticias,
+  fetchPaisesDjango,
+  fetchAdopcionActual,
+  fetchEscalaPuntaje,
+  fetchIniciativas,
+  fetchMapaRanking,
+  resolveMediaUrl,
+  type NoticiaListDjango,
+  type AdopcionActualDjango,
+  type EscalaPuntajeDjango,
+  type IniciativaDetalleDjango,
+  type MapaRankingPais
+} from '../core/api';
+import { Noticia, NivelAdopcion, Pais, Adopcion } from '../core/tipos';
 
-function renderizarMatrizPais(paisIso: string): string {
-  const paises = obtenerPaises();
+interface ProyectoRecienteCard {
+  titulo: string;
+  slug: string;
+  paisIso: string;
+  paisNombre: string;
+  lugar: string;
+  imagen: string;
+  fecha: string;
+  codigo: string;
+}
+
+function mapearNoticiaDjango(n: NoticiaListDjango): Noticia {
+  const esPol = n.codigo?.startsWith('POL') || n.titulo.toLowerCase().includes('ley');
+  return {
+    id: String(n.id),
+    codigo: n.codigo || `NOT-${n.id}`,
+    titulo: n.titulo,
+    slug: n.slug,
+    bajada: n.bajada_resumen || '',
+    cuerpo: n.contenido || '',
+    portada: resolveMediaUrl(n.foto_portada_url) || '/mock/img-cosecha-1.svg',
+    tipo: esPol ? 'politica' : 'proyecto',
+    refTipo: esPol ? 'politica' : 'proyecto',
+    paisIso: (n.pais_codigo || 'BO').toUpperCase(),
+    ideaId: 'cosecha_lluvia',
+    etiquetas: n.pais_nombre ? [n.pais_nombre] : [],
+    autorUid: 'django',
+    autorNombre: n.autor_nombre || 'Equipo Agua Segura',
+    destacado: n.destacada,
+    publicadoEn: n.fecha_publicacion || new Date().toISOString(),
+    estadoPublicacion: 'publicado'
+  };
+}
+
+function nivelDesdePuntajeEscala(valor: number): NivelAdopcion {
+  if (valor <= -3) return 0;
+  if (valor <= 0) return 1;
+  if (valor <= 2) return 2;
+  if (valor <= 4) return 3;
+  return 4;
+}
+
+function renderPanelAdopcionIntegrado(
+  ideaIdActiva: string,
+  rankingMapa: MapaRankingPais[] | null,
+  adopcionesApi: AdopcionActualDjango[] | null,
+  escalaApi: EscalaPuntajeDjango[] | null
+): string {
+  // 1. Si tenemos el ranking en vivo de la app Mapa (/api/v1/ranking), mostramos la vista de puntaje (-5 a +5)
+  if (rankingMapa && rankingMapa.length > 0) {
+    const ideas = obtenerIdeas();
+    const idea = ideas.find((i) => i.id === ideaIdActiva) || ideas[0];
+
+    const izq = rankingMapa.filter((r) => r.tramo === 'izquierda');
+    const cen = rankingMapa.filter((r) => r.tramo === 'centro');
+    const der = rankingMapa.filter((r) => r.tramo === 'derecha');
+    const sinDatos = rankingMapa.filter((r) => r.tramo === 'sin_datos');
+    const totalConDatos = Math.max(1, izq.length + cen.length + der.length);
+
+    const pctIzq = Math.round((izq.length / totalConDatos) * 100);
+    const pctCen = Math.round((cen.length / totalConDatos) * 100);
+    const pctDer = Math.max(0, 100 - pctIzq - pctCen);
+
+    const nivelesDef = [
+      { nivel: 0, titulo: 'Nivel 0 (-5 a -3)', subtitulo: 'Sin acción', items: izq },
+      { nivel: 1, titulo: 'Nivel 1 (0)', subtitulo: 'En análisis', items: cen.filter((r) => (r.puntaje ?? 0) <= 0) },
+      { nivel: 2, titulo: 'Nivel 2 (+1 a +2)', subtitulo: 'En piloto', items: cen.filter((r) => (r.puntaje ?? 0) >= 1) },
+      { nivel: 3, titulo: 'Nivel 3 (+3 a +4)', subtitulo: 'Implementado', items: der.filter((r) => (r.puntaje ?? 0) <= 4) },
+      { nivel: 4, titulo: 'Nivel 4 (+5)', subtitulo: 'Referente', items: der.filter((r) => (r.puntaje ?? 0) >= 5) }
+    ];
+
+    const selectorHtml = `
+      <div class="as-idea-chips" role="tablist" aria-label="Selector de idea">
+        ${ideas
+          .map(
+            (item) => `
+          <button
+            type="button"
+            class="as-idea-chip ${item.id === idea.id ? 'is-active' : ''}"
+            data-select-idea="${escaparTexto(item.id)}"
+          >
+            ${escaparTexto(item.icono)} ${escaparTexto(item.nombre)}
+          </button>
+        `
+          )
+          .join('')}
+      </div>
+    `;
+
+    const columnasHtml = nivelesDef
+      .map((col) => {
+        const chips =
+          col.items.length > 0
+            ? col.items
+                .map((r) =>
+                  renderChipPais({
+                    iso2: r.iso,
+                    href: `/mapa.html?pais=${r.iso}&idea=${idea.id}`
+                  })
+                )
+                .join('')
+            : '<span style="font-size:0.75rem;color:var(--color-texto-secundario);">—</span>';
+
+        return `
+          <div class="as-level-col as-level-col--${col.nivel}">
+            <span class="as-level-col__num">${col.titulo}</span>
+            <span class="as-level-col__label">${col.subtitulo}</span>
+            <div class="as-level-col__chips">
+              ${chips}
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    return `
+      <div class="as-adoption-widget" data-active-idea="${escaparTexto(idea.id)}">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+          <span class="as-eyebrow" style="margin-bottom:0;">ADOPCIÓN REGIONAL</span>
+          <span style="font-size:0.75rem;color:var(--color-texto-secundario);">Estilo Ground News</span>
+        </div>
+        ${selectorHtml}
+        <h3 style="font-size:1.15rem;margin-bottom:0.65rem;">
+          ${escaparTexto(idea.nombre)}: dónde está cada país
+        </h3>
+
+        <div class="as-adoption-bar">
+          <div class="as-adoption-bar__track">
+            <div class="as-adoption-bar__seg as-adoption-bar__seg--left" style="flex:${Math.max(1, izq.length)}">
+              ${pctIzq}% Sin acción
+            </div>
+            <div class="as-adoption-bar__seg as-adoption-bar__seg--center" style="flex:${Math.max(1, cen.length)}">
+              ${pctCen}% En prueba
+            </div>
+            <div class="as-adoption-bar__seg as-adoption-bar__seg--right" style="flex:${Math.max(1, der.length)}">
+              ${pctDer}% Aplican
+            </div>
+          </div>
+        </div>
+
+        <p style="font-size:0.8rem;color:var(--color-texto-secundario);margin-top:0.55rem;">
+          Izquierda: países que todavía no la aplican ni la analizan. Centro: la están analizando o probando. Derecha: la aplican o ya la mejoraron.
+        </p>
+
+        <div class="as-levels-columns">
+          ${columnasHtml}
+        </div>
+
+        <div style="margin-top:0.9rem;padding-top:0.75rem;border-top:1px solid var(--color-borde);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;">
+          <span style="font-size:0.78rem;font-weight:700;color:var(--color-texto-secundario);">
+            Sin seguimiento (${sinDatos.length}):
+          </span>
+          <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
+            ${sinDatos.map((r) => renderChipPais({ iso2: r.iso, href: `/mapa.html?pais=${r.iso}` })).join('')}
+          </div>
+        </div>
+
+        <div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px dashed var(--color-borde);text-align:center;">
+          <a href="/paises#comparacion-regional-api" style="font-size:0.84rem;font-weight:700;color:var(--color-verde-agua);text-decoration:none;">
+            🌎 Ver diagnóstico completo en Países + Soluciones IA →
+          </a>
+        </div>
+      </div>
+    `;
+  }
+
+  // 2. Si Django respondió /api/adopcion/actual/ y /api/escalapuntaje/
+  if (adopcionesApi && adopcionesApi.length > 0) {
+    const ideas = obtenerIdeas();
+    const idea = ideas.find((i) => i.id === ideaIdActiva) || ideas[0];
+    const adopIdea = adopcionesApi.filter((a) => a.idea_slug === idea.id);
+    if (adopIdea.length > 0) {
+      const porNivel = (n: number) => adopIdea.filter((a) => nivelDesdePuntajeEscala(a.nivel) === n);
+      const n0 = porNivel(0).length;
+      const n12 = porNivel(1).length + porNivel(2).length;
+      const n34 = porNivel(3).length + porNivel(4).length;
+      const total = Math.max(1, n0 + n12 + n34);
+
+      const getEscalaLabel = (val: number, fallback: string) => {
+        const found = escalaApi?.find((e) => e.valor === val);
+        return found ? found.nombre : fallback;
+      };
+
+      const nivelesDef = [
+        { nivel: 0, titulo: 'Nivel 0 (-5 a -3)', subtitulo: getEscalaLabel(-5, 'Sin acción') },
+        { nivel: 1, titulo: 'Nivel 1 (0)', subtitulo: getEscalaLabel(0, 'En análisis') },
+        { nivel: 2, titulo: 'Nivel 2 (+1 a +2)', subtitulo: getEscalaLabel(1, 'En piloto') },
+        { nivel: 3, titulo: 'Nivel 3 (+3 a +4)', subtitulo: getEscalaLabel(3, 'Implementado') },
+        { nivel: 4, titulo: 'Nivel 4 (+5)', subtitulo: getEscalaLabel(5, 'Referente') }
+      ];
+
+      const pctIzq = Math.round((n0 / total) * 100);
+      const pctCen = Math.round((n12 / total) * 100);
+      const pctDer = Math.max(0, 100 - pctIzq - pctCen);
+
+      const columnasHtml = nivelesDef
+        .map((col) => {
+          const regs = porNivel(col.nivel);
+          return `
+            <div class="as-level-col as-level-col--${col.nivel}">
+              <span class="as-level-col__num">${col.titulo}</span>
+              <span class="as-level-col__label">${escaparTexto(col.subtitulo)}</span>
+              <div class="as-level-col__chips">
+                ${
+                  regs.length > 0
+                    ? regs
+                        .map((r) =>
+                          renderChipPais({
+                            iso2: r.pais_codigo,
+                            href: `/mapa.html?pais=${r.pais_codigo}&idea=${idea.id}`
+                          })
+                        )
+                        .join('')
+                    : '<span style="font-size:0.75rem;color:var(--color-texto-secundario);">—</span>'
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      return `
+        <div class="as-adoption-widget" data-active-idea="${escaparTexto(idea.id)}">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+            <span class="as-eyebrow" style="margin-bottom:0;">ADOPCIÓN REGIONAL</span>
+            <span style="font-size:0.75rem;color:var(--color-texto-secundario);">Estilo Ground News</span>
+          </div>
+          <div class="as-idea-chips" role="tablist" aria-label="Selector de idea">
+            ${ideas
+              .map(
+                (item) => `
+              <button type="button" class="as-idea-chip ${item.id === idea.id ? 'is-active' : ''}" data-select-idea="${escaparTexto(item.id)}">
+                ${escaparTexto(item.icono)} ${escaparTexto(item.nombre)}
+              </button>`
+              )
+              .join('')}
+          </div>
+          <h3 style="font-size:1.15rem;margin-bottom:0.65rem;">
+            ${escaparTexto(idea.nombre)}: dónde está cada país
+          </h3>
+          <div class="as-adoption-bar">
+            <div class="as-adoption-bar__track">
+              <div class="as-adoption-bar__seg as-adoption-bar__seg--left" style="flex:${Math.max(1, n0)}">${pctIzq}% Sin acción</div>
+              <div class="as-adoption-bar__seg as-adoption-bar__seg--center" style="flex:${Math.max(1, n12)}">${pctCen}% En prueba</div>
+              <div class="as-adoption-bar__seg as-adoption-bar__seg--right" style="flex:${Math.max(1, n34)}">${pctDer}% Aplican</div>
+            </div>
+          </div>
+          <p style="font-size:0.8rem;color:var(--color-texto-secundario);margin-top:0.55rem;">
+            Izquierda: países que todavía no la aplican ni la analizan. Centro: la están analizando o probando. Derecha: la aplican o ya la mejoraron.
+          </p>
+          <div class="as-levels-columns">
+            ${columnasHtml}
+          </div>
+          <div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px dashed var(--color-borde);text-align:center;">
+            <a href="/paises#comparacion-regional-api" style="font-size:0.84rem;font-weight:700;color:var(--color-verde-agua);text-decoration:none;">
+              🌎 Ver diagnóstico completo en Países + Soluciones IA →
+            </a>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  // 3. Fallback local
+  return renderPanelAdopcionCompleto(ideaIdActiva);
+}
+
+function renderizarMatrizPais(
+  paisIso: string,
+  paisesLista: Pais[],
+  adopcionesApi: AdopcionActualDjango[] | null,
+  iniciativasApi: IniciativaDetalleDjango[] | null,
+  rankingPorIdea: Record<string, MapaRankingPais[] | null> = {}
+): string {
   const ideas = obtenerIdeas();
-  const pais = paises.find((p) => p.iso2 === paisIso.toUpperCase()) || paises[0];
-  const adopcionesPais = obtenerAdopciones(undefined, pais.iso2);
+  const pais = paisesLista.find((p) => p.iso2 === paisIso.toUpperCase()) || paisesLista[0];
+  const adopcionesLocal = obtenerAdopciones(undefined, pais.iso2);
 
-  if (pais.cobertura === 'sin_datos') {
+  const adopcionesApiPais = adopcionesApi
+    ? adopcionesApi.filter((a) => a.pais_codigo.toUpperCase() === pais.iso2.toUpperCase())
+    : [];
+
+  const rankingPaisPorIdea = ideas
+    .map((idea) => {
+      const lista = rankingPorIdea[idea.id] || [];
+      return lista.find((r) => r.iso.toUpperCase() === pais.iso2.toUpperCase());
+    })
+    .filter((r): r is MapaRankingPais => Boolean(r));
+
+  const tieneRankingVivo = rankingPaisPorIdea.some(
+    (r) => r.tramo !== 'sin_datos' && r.puntaje !== null
+  );
+
+  if (pais.cobertura === 'sin_datos' && adopcionesApiPais.length === 0 && !tieneRankingVivo) {
     return `
       <div class="as-alert as-alert--info" style="margin-top:1.5rem;">
         <strong>${escaparTexto(pais.nombre)} (${pais.iso2}):</strong> Todavía no hay datos de adopción para este país. ¿Conoces un proyecto o una política? <a href="/ingresar.html" style="font-weight:700;text-decoration:underline;">Súmalo como colaborador</a>.
@@ -49,15 +347,36 @@ function renderizarMatrizPais(paisIso: string): string {
 
   const filasHtml = ideas
     .map((idea) => {
-      const reg = adopcionesPais.find((a) => a.ideaId === idea.id);
-      const nivelActual = reg ? reg.nivel : 0;
+      const regApi = adopcionesApiPais.find((a) => a.idea_slug === idea.id);
+      const regMapa = (rankingPorIdea[idea.id] || []).find(
+        (r) => r.iso.toUpperCase() === pais.iso2.toUpperCase()
+      );
+      const regLocal: Adopcion | undefined = adopcionesLocal.find((a) => a.ideaId === idea.id);
+
+      const puntajeVivo =
+        regApi !== undefined
+          ? regApi.nivel
+          : regMapa && regMapa.puntaje !== null
+            ? regMapa.puntaje
+            : null;
+
+      const nivelActual: NivelAdopcion =
+        puntajeVivo !== null
+          ? nivelDesdePuntajeEscala(puntajeVivo)
+          : regLocal
+            ? regLocal.nivel
+            : 0;
 
       const celdas = [0, 1, 2, 3, 4]
         .map((n) => {
           if (n === nivelActual) {
+            const labelPuntaje =
+              puntajeVivo !== null
+                ? ` (${puntajeVivo > 0 ? `+${puntajeVivo}` : puntajeVivo})`
+                : '';
             return `
               <td>
-                <span class="as-matrix-mark as-matrix-mark--${n}" title="Nivel ${n} en ${escaparTexto(pais.nombre)}">
+                <span class="as-matrix-mark as-matrix-mark--${n}" title="Nivel ${n}${labelPuntaje} en ${escaparTexto(pais.nombre)}">
                   ✓
                 </span>
               </td>
@@ -80,9 +399,27 @@ function renderizarMatrizPais(paisIso: string): string {
     })
     .join('');
 
-  const todasEvidencias = adopcionesPais.flatMap((a) =>
-    a.evidencias.map((ev) => ({ ...ev, ideaId: a.ideaId, nivel: a.nivel }))
-  );
+  // Evidencias desde API (/api/iniciativas/) o fallback local
+  const evidenciasApi = (iniciativasApi || [])
+    .filter((ini) => {
+      const codeMatch =
+        ini.codigo?.toUpperCase().includes(`-${pais.iso2.toUpperCase()}-`) ||
+        ini.pais_nombre?.toLowerCase() === pais.nombre.toLowerCase();
+      return codeMatch;
+    })
+    .slice(0, 6)
+    .map((ini) => ({
+      tipo: String(ini.capa).toUpperCase() === 'POLITICA' ? 'politica' : 'proyecto',
+      titulo: ini.titulo,
+      noticiaSlug: ini.slug
+    }));
+
+  const todasEvidencias =
+    evidenciasApi.length > 0
+      ? evidenciasApi
+      : adopcionesLocal.flatMap((a) =>
+          a.evidencias.map((ev) => ({ ...ev, ideaId: a.ideaId, nivel: a.nivel }))
+        );
 
   const evidenciasHtml =
     todasEvidencias.length > 0
@@ -137,19 +474,71 @@ function renderizarMatrizPais(paisIso: string): string {
   `;
 }
 
-async function verificarPrimeraVisitaPorIpYCookie(): Promise<boolean> {
+function renderizarUltimosSeisProyectos(proyectos: ProyectoRecienteCard[]): string {
+  const tarjetas = proyectos
+    .slice(0, 6)
+    .map((p) => {
+      const fechaLegible = p.fecha
+        ? new Date(p.fecha).toLocaleDateString('es-ES', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+          })
+        : 'Reciente';
+      const urlDetalle = `/noticia.html?slug=${encodeURIComponent(p.slug)}`;
+
+      return `
+        <a href="${urlDetalle}" class="as-latest-project-item">
+          <div class="as-latest-project-item__media">
+            <img src="${escaparTexto(p.imagen)}" alt="${escaparTexto(p.titulo)}" loading="lazy" />
+            <span class="as-latest-project-item__badge">💧 ${escaparTexto(p.codigo || 'PROYECTO')}</span>
+          </div>
+          <div class="as-latest-project-item__body">
+            <div class="as-latest-project-item__meta">
+              <span>${escaparTexto(p.paisNombre || p.paisIso)}</span>
+              <time>${escaparTexto(fechaLegible)}</time>
+            </div>
+            <h3 class="as-latest-project-item__title">${escaparTexto(p.titulo)}</h3>
+            <p class="as-latest-project-item__place">📍 ${escaparTexto(p.lugar)}</p>
+            <span class="as-latest-project-item__cta">Ver proyecto →</span>
+          </div>
+        </a>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="as-latest-projects-card" id="ultimos-6-proyectos">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem;">
+        <div>
+          <span class="as-eyebrow">ÚLTIMOS INGRESOS VERIFICADOS</span>
+          <h2>Últimos 6 proyectos subidos</h2>
+          <p style="color:var(--color-texto-secundario);max-width:640px;margin-top:0.35rem;">
+            Ordenados por orden de subida más reciente. Cada nuevo proyecto publicado aparece aquí automáticamente.
+          </p>
+        </div>
+        <a href="/mapa.html?capa=proyectos" class="as-btn as-btn--secondary as-btn--sm">
+          Ver todos en el mapa →
+        </a>
+      </div>
+      <div class="as-latest-projects-grid">
+        ${tarjetas}
+      </div>
+    </div>
+  `;
+}
+
+async function verificarPrimeraVisitaPorIpYCookie(onRedirect?: () => void): Promise<boolean> {
   const tieneCookie = document.cookie
     .split(';')
     .some((c) => c.trim().startsWith('aguasegura_visitante_conocido='));
   const tieneLocal = localStorage.getItem('aguasegura_bienvenida_vista_v1') === '1';
 
   if (tieneCookie || tieneLocal) {
-    // Aseguramos que la cookie siga vigente por 1 año
     document.cookie = 'aguasegura_visitante_conocido=1; path=/; max-age=31536000; SameSite=Lax';
     return false;
   }
 
-  // Es la primera vez que entra con este navegador/IP: detectamos su IP y guardamos la cookie
   let ipDetectada = 'ip-local';
   try {
     const ctrl = new AbortController();
@@ -173,7 +562,11 @@ async function verificarPrimeraVisitaPorIpYCookie(): Promise<boolean> {
     // Ignorar en modo restringido
   }
 
-  window.location.replace('/bienvenida.html');
+  if (onRedirect) {
+    onRedirect();
+  } else {
+    window.location.replace('/bienvenida');
+  }
   return true;
 }
 
@@ -189,34 +582,108 @@ function obtenerFechaActualFormateada(): string {
   return `${dia} de ${mes} de ${anio}`;
 }
 
-async function inicializarHome(): Promise<void> {
-  // Si es la primera vez que entra (sin cookie/IP previa), lo recibimos en /bienvenida.html
-  const redirigido = await verificarPrimeraVisitaPorIpYCookie();
+export async function inicializarHome(mainEl: HTMLElement, onRedirect?: () => void): Promise<void> {
+  const redirigido = await verificarPrimeraVisitaPorIpYCookie(onRedirect);
   if (redirigido) return;
 
-  // En index.html el menú inicia oculto hasta que el usuario hace scroll,
-  // para que se vea el mapa completo haciendo su trabajo y luego el menú te siga
-  montarHeader('inicio', { ocultarHastaScroll: true });
-  montarFooter({ mostrarBandaSuscripcion: true });
-
-  const mainEl = document.getElementById('app-main');
-  if (!mainEl) return;
-
   const config = obtenerConfigSitio();
-  const ultimasNoticias = obtenerNoticias().slice(0, 4);
-  const paises = obtenerPaises();
   const fechaHoy = obtenerFechaActualFormateada();
+
+  // Consultamos en paralelo Django + Microservicio Mapa (todas las ideas para sincronizar Adopción Regional y Matriz País)
+  const ideasLista = obtenerIdeas();
+  const [
+    noticiasApi,
+    paisesApi,
+    adopcionesApi,
+    escalaApi,
+    iniciativasApi,
+    ...rankingsPorIdeaArr
+  ] = await Promise.all([
+    fetchNoticias(),
+    fetchPaisesDjango(),
+    fetchAdopcionActual(),
+    fetchEscalaPuntaje(),
+    fetchIniciativas(),
+    ...ideasLista.map((idea) => fetchMapaRanking(idea.id))
+  ]);
+
+  const rankingPorIdea: Record<string, MapaRankingPais[] | null> = {};
+  ideasLista.forEach((idea, idx) => {
+    rankingPorIdea[idea.id] = rankingsPorIdeaArr[idx] || null;
+  });
+  const rankingMapaInicial = rankingPorIdea['cosecha_lluvia'] || null;
+
+  const ultimasNoticias: Noticia[] =
+    noticiasApi && noticiasApi.length > 0
+      ? noticiasApi.slice(0, 4).map(mapearNoticiaDjango)
+      : obtenerNoticias().slice(0, 4);
+
+  const paisesLocal = obtenerPaises();
+  const paises: Pais[] =
+    paisesApi && paisesApi.length > 0
+      ? paisesLocal.map((pl) => {
+          const match = paisesApi.find((pa) => pa.codigo_iso.toUpperCase() === pl.iso2.toUpperCase());
+          return match
+            ? {
+                ...pl,
+                nombre: match.nombre || pl.nombre,
+                bandera: resolveMediaUrl(match.bandera_url) || pl.bandera
+              }
+            : pl;
+        })
+      : paisesLocal;
+
+  // Últimos 6 proyectos por orden de subida
+  const proyectosApiCards: ProyectoRecienteCard[] = (iniciativasApi || [])
+    .filter((ini) => String(ini.capa).toUpperCase() === 'PROYECTO')
+    .sort((a, b) => Date.parse(b.fecha_creacion || '') - Date.parse(a.fecha_creacion || ''))
+    .map((ini) => {
+      const portada = ini.imagenes?.find((img) => img.es_portada) || ini.imagenes?.[0];
+      return {
+        titulo: ini.titulo,
+        slug: ini.slug,
+        paisIso: ini.codigo?.split('-')[1] || 'BO',
+        paisNombre: ini.pais_nombre || 'Sudamérica',
+        lugar: ini.lugar || ini.ubicaciones?.[0]?.nombre_lugar || ini.pais_nombre,
+        imagen: resolveMediaUrl(portada?.imagen_url) || '/mock/img-cosecha-1.svg',
+        fecha: ini.fecha_creacion,
+        codigo: ini.codigo
+      };
+    });
+
+  const proyectosLocalCards: ProyectoRecienteCard[] = obtenerProyectos({ soloPublicados: true })
+    .slice()
+    .sort((a, b) => Date.parse(b.creadoEn || b.fechaInicio) - Date.parse(a.creadoEn || a.fechaInicio))
+    .map((p) => ({
+      titulo: p.titulo,
+      slug: p.slug,
+      paisIso: p.paisIso,
+      paisNombre: paises.find((pa) => pa.iso2 === p.paisIso)?.nombre || p.paisIso,
+      lugar: p.ubicacion.lugar,
+      imagen: p.imagenPortada || '/mock/img-cosecha-1.svg',
+      fecha: p.creadoEn || p.fechaInicio,
+      codigo: p.codigo
+    }));
+
+  const ultimos6Proyectos: ProyectoRecienteCard[] =
+    proyectosApiCards.length >= 6
+      ? proyectosApiCards.slice(0, 6)
+      : [
+          ...proyectosApiCards,
+          ...proyectosLocalCards.filter((loc) => !proyectosApiCards.some((api) => api.slug === loc.slug))
+        ].slice(0, 6);
 
   let ideaActiva = 'cosecha_lluvia';
   let paisMatrizActivo = 'BO';
+  let rankingActual = rankingMapaInicial;
 
   mainEl.innerHTML = `
-    <!-- SECCIÓN 1: HERO MAPA SÍSMICO EN PANTALLA COMPLETA (Parte 1 - Imagen 1) -->
+    <!-- SECCIÓN 1: HERO MAPA SÍSMICO EN PANTALLA COMPLETA -->
     <section class="as-hero-command" aria-label="Mapa en vivo de soluciones hídricas en Sudamérica">
       <div id="hero-map-container"></div>
     </section>
 
-    <!-- BARRA DE CIFRAS (Parte 0.6 y 1.3) -->
+    <!-- BARRA DE CIFRAS -->
     <section class="as-stats-strip" aria-label="Cifras globales del agua">
       <div class="as-container">
         <div class="as-stats-grid">
@@ -238,7 +705,6 @@ async function inicializarHome(): Promise<void> {
         </div>
         <p class="as-stats-source">${escaparTexto(config.fuenteCifras)}</p>
 
-        <!-- Bloque centrado bajo las fuentes con guía y accesos -->
         <div class="as-stats-cta-block">
           <p class="as-stats-seismic-hint">
             ⚡ No se aprecia el valor del agua hasta que se seca el pozo - Benjamin Franklin ⚡
@@ -251,11 +717,19 @@ async function inicializarHome(): Promise<void> {
               🗺️ Mapa completo →
             </a>
           </div>
+
+          <div
+            class="as-alert"
+            style="margin-top:1.15rem;max-width:860px;margin-left:auto;margin-right:auto;background:rgba(255,69,0,0.07);border:1px solid rgba(255,69,0,0.32);border-left:4px solid #ff4500;color:#7a2200;text-align:left;font-size:0.86rem;line-height:1.5;"
+          >
+            <strong>🟠 ¿Qué son los puntos naranjas en el mapa de Inicio (Alertas Hídricas)?</strong>
+            Son noticias urgentes e independientes de proyectos o políticas —como la pérdida de más de 60 cm de agua en el Lago Titicaca, sequías repentinas o contaminación aguda— que exigimos visibilizar de inmediato aunque todavía no exista una obra o ley que las resuelva.
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- SECCIÓN 2: ÚLTIMAS NOVEDADES, ESTILO GROUND NEWS (Parte 1.3) -->
+    <!-- SECCIÓN 2: ÚLTIMAS NOVEDADES, ESTILO GROUND NEWS -->
     <section class="as-section" id="novedades-ground-news">
       <div class="as-container">
         <div class="as-section-header">
@@ -267,14 +741,12 @@ async function inicializarHome(): Promise<void> {
         <div class="as-groundnews-layout">
           <div>
             <div class="as-grid-2">
-              ${ultimasNoticias
-                .map((not) => renderTarjetaNoticia(not))
-                .join('')}
+              ${ultimasNoticias.map((not) => renderTarjetaNoticia(not)).join('')}
             </div>
           </div>
 
           <aside class="as-spectrum-panel" id="home-spectrum-container">
-            ${renderPanelAdopcionCompleto(ideaActiva)}
+            ${renderPanelAdopcionIntegrado(ideaActiva, rankingActual, adopcionesApi, escalaApi)}
           </aside>
         </div>
 
@@ -303,7 +775,7 @@ async function inicializarHome(): Promise<void> {
           </div>
 
           <div id="home-country-matrix-body">
-            ${renderizarMatrizPais(paisMatrizActivo)}
+            ${renderizarMatrizPais(paisMatrizActivo, paises, adopcionesApi, iniciativasApi, rankingPorIdea)}
           </div>
 
           <div style="margin-top:2rem;padding-top:1.25rem;border-top:1px solid var(--color-borde);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;">
@@ -321,7 +793,10 @@ async function inicializarHome(): Promise<void> {
           </div>
         </div>
 
-        <!-- PUERTA A LA PÁGINA DE BIENVENIDA Y PARTICIPACIÓN ABIERTA (Para nuevos visitantes / campañas) -->
+        <!-- NUEVA SECCIÓN: ÚLTIMOS 6 PROYECTOS POR ORDEN DE SUBIDA -->
+        ${renderizarUltimosSeisProyectos(ultimos6Proyectos)}
+
+        <!-- PUERTA A LA PÁGINA DE BIENVENIDA -->
         <div class="as-card" style="margin-top:2.5rem;background:linear-gradient(135deg, #0B1F33 0%, #103554 100%);color:var(--color-blanco);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.5rem;padding:2rem 2.25rem;">
           <div style="max-width:680px;">
             <span class="as-eyebrow" style="color:#5ee2ff;margin-bottom:0.35rem;">
@@ -342,23 +817,31 @@ async function inicializarHome(): Promise<void> {
     </section>
   `;
 
-  // Montar el Mapa Hero en SVG (Parte 2.2)
+  // Montar el Mapa Hero
   const heroMapEl = document.getElementById('hero-map-container');
   if (heroMapEl) {
     montarMapa(heroMapEl, { modo: 'hero' });
   }
 
-  // Interacción con el selector de Ideas del Panel Ground News (Pantalla A)
+  // Selector de Ideas del Panel Adopción Regional
   const spectrumContainer = document.getElementById('home-spectrum-container');
-  spectrumContainer?.addEventListener('click', (e) => {
+  spectrumContainer?.addEventListener('click', async (e) => {
     const target = e.target as HTMLElement;
     const btnIdea = target.closest('[data-select-idea]');
     if (!btnIdea) return;
     ideaActiva = btnIdea.getAttribute('data-select-idea') || 'cosecha_lluvia';
-    spectrumContainer.innerHTML = renderPanelAdopcionCompleto(ideaActiva);
+    if (rankingMapaInicial) {
+      rankingActual = await fetchMapaRanking(ideaActiva);
+    }
+    spectrumContainer.innerHTML = renderPanelAdopcionIntegrado(
+      ideaActiva,
+      rankingActual,
+      adopcionesApi,
+      escalaApi
+    );
   });
 
-  // Interacción con el selector de País en la Matriz (Pantalla B)
+  // Selector de País en "¿Dónde está tu país?"
   const matrixSelector = document.getElementById('matrix-country-selector');
   const matrixBody = document.getElementById('home-country-matrix-body');
   matrixSelector?.addEventListener('click', (e) => {
@@ -371,9 +854,12 @@ async function inicializarHome(): Promise<void> {
       el.classList.toggle('is-active', el === btnPais);
     });
 
-    matrixBody.innerHTML = renderizarMatrizPais(paisMatrizActivo);
+    matrixBody.innerHTML = renderizarMatrizPais(
+      paisMatrizActivo,
+      paises,
+      adopcionesApi,
+      iniciativasApi,
+      rankingPorIdea
+    );
   });
 }
-
-document.addEventListener('DOMContentLoaded', inicializarHome);
-

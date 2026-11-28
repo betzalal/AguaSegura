@@ -26,11 +26,8 @@
  * ============================================================================
  */
 
-import '../styles/compartido.css';
 import './biblioteca.css';
 
-import { montarHeader } from '../components/header';
-import { montarFooter } from '../components/footer';
 import { renderChipPais } from '../components/chip-pais';
 import {
   obtenerBiblioteca,
@@ -41,6 +38,74 @@ import {
 } from '../core/db';
 import { escaparTexto, sanitizarHtml } from '../core/firebase';
 import { DetalleLibroBiblioteca, DocumentoBiblioteca, Proyecto } from '../core/tipos';
+import {
+  fetchDocumentosBiblioteca,
+  resolveMediaUrl,
+  type DocumentoBibliotecaDjango
+} from '../core/api';
+
+function mapearDocumentoBibliotecaApi(d: DocumentoBibliotecaDjango, idx: number): ItemBibliotecaUnificado {
+  const numStr = String(idx + 1).padStart(2, '0');
+  const hitosOrdenados = (d.hitos || []).slice().sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
+  const detalles: DetalleLibroBiblioteca[] =
+    hitosOrdenados.length > 0
+      ? hitosOrdenados.slice(0, 3).map((h) => ({
+          etiqueta: h.periodo || h.titulo_etapa,
+          texto: h.contexto || h.titulo_etapa
+        }))
+      : [
+          {
+            etiqueta: d.periodo_anos || d.tipo_display || 'DOCUMENTO',
+            texto: d.contexto_general || d.descripcion
+          }
+        ];
+
+  const autor = d.autor_institucion || d.organizacion_nombre || d.subido_por_nombre || 'Observatorio Agua Segura';
+  const paisIso = (d.pais_codigo || 'BO').toUpperCase();
+  const paisNombre = d.pais_nombre || paisIso;
+  const archivoReal = resolveMediaUrl(d.archivo_url) || '/mock/estudio-demo.pdf';
+
+  const cuerpoHtml = `
+    <p class="lead">${escaparTexto(d.descripcion)}</p>
+    ${d.contexto_general ? `<p>${escaparTexto(d.contexto_general)}</p>` : ''}
+    ${
+      hitosOrdenados.length > 0
+        ? `<h3>Hitos y etapas del documento</h3><ul>${hitosOrdenados
+            .map(
+              (h) =>
+                `<li><strong>${escaparTexto(h.periodo)} — ${escaparTexto(h.titulo_etapa)}:</strong> ${escaparTexto(h.contexto)}</li>`
+            )
+            .join('')}</ul>`
+        : ''
+    }
+    <h3>Ficha documental</h3>
+    <ul>
+      <li><strong>Código:</strong> ${escaparTexto(d.codigo || `BIB-${d.id}`)}</li>
+      <li><strong>Autor / Institución:</strong> ${escaparTexto(autor)}</li>
+      <li><strong>País:</strong> ${escaparTexto(paisNombre)} (${escaparTexto(paisIso)})</li>
+      ${d.formato ? `<li><strong>Formato:</strong> ${escaparTexto(d.formato)} ${d.tamano_legible ? `(${escaparTexto(d.tamano_legible)})` : ''}</li>` : ''}
+    </ul>
+  `;
+
+  return {
+    id: `bib-api-${d.id}`,
+    codigoNumero: numStr,
+    slug: d.slug,
+    origen: d.tipo === 'proyecto' ? 'proyecto' : 'libro',
+    tipoEtiqueta: d.tipo_display || d.tipo,
+    titulo: d.titulo,
+    autorNombre: autor,
+    institucionNombre: d.organizacion_nombre || autor,
+    paisIso,
+    paisNombre,
+    fechaLegible: d.fecha_publicacion_original || d.periodo_anos || d.creado_en?.slice(0, 10) || '2026',
+    resumen: d.descripcion,
+    imagenFondo: resolveMediaUrl(d.organizacion_logo) || '/mock/img-cuenca-1.svg',
+    detallesRectangulos: detalles,
+    cuerpoLecturaHtml: cuerpoHtml,
+    archivoDescargaUrl: archivoReal
+  };
+}
 
 export interface ItemBibliotecaUnificado {
   id: string;
@@ -221,19 +286,24 @@ function construirCatalogoLibrosYProyectos(): ItemBibliotecaUnificado[] {
   return [...itemsLibros, ...itemsProyectos];
 }
 
-function inicializarBiblioteca(): void {
-  montarHeader('biblioteca');
+export function inicializarBiblioteca(mainEl: HTMLElement): () => void {
   const footerContainer = document.getElementById('app-footer');
   if (footerContainer) {
-    montarFooter({ mostrarBandaSuscripcion: false });
     footerContainer.style.display = 'none';
   }
 
-  const mainEl = document.getElementById('app-main');
-  if (!mainEl) return;
-
   const config = obtenerConfigSitio();
-  const catalogo = construirCatalogoLibrosYProyectos();
+  let catalogo = construirCatalogoLibrosYProyectos();
+
+  // Cargar documentos reales de /api/biblioteca/ en paralelo sin bloquear el montaje inicial
+  fetchDocumentosBiblioteca().then((docsApi) => {
+    if (docsApi && docsApi.length > 0) {
+      const apiItems = docsApi.map((d, idx) => mapearDocumentoBibliotecaApi(d, idx));
+      const slugsApi = new Set(apiItems.map((i) => i.slug));
+      catalogo = [...apiItems, ...catalogo.filter((c) => !slugsApi.has(c.slug))];
+      cursorCatalogo = 0;
+    }
+  });
 
   const videoUrl =
     config.videoFondoBibliotecaUrl || 'https://www.youtube.com/watch?v=4PBF5izE3z0';
@@ -728,10 +798,14 @@ function inicializarBiblioteca(): void {
     abrirLibroCompleto(slugInicial);
   }
 
-  window.addEventListener('beforeunload', () => {
+  const cleanup = () => {
     if (timerBlurSiguienteId !== null) window.clearTimeout(timerBlurSiguienteId);
     if (timerCambioCicloId !== null) window.clearTimeout(timerCambioCicloId);
-  });
-}
+    if (footerContainer) footerContainer.style.display = '';
+    const header = document.getElementById('site-header');
+    if (header) header.classList.remove('as-header-bib-hidden');
+  };
 
-document.addEventListener('DOMContentLoaded', inicializarBiblioteca);
+  window.addEventListener('beforeunload', cleanup);
+  return cleanup;
+}

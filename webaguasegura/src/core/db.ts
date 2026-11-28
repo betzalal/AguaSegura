@@ -318,6 +318,16 @@ export function obtenerNoticias(filtros: {
 } = {}): Noticia[] {
   const { soloPublicadas = true, paisIso, tipo, ideaId, anio, busqueda } = filtros;
   let lista = leerColeccion<Noticia[]>('noticias', NOTICIAS_INICIALES);
+  // Asegurar que noticias nuevas añadidas en NOTICIAS_INICIALES aparezcan aunque exista caché previa en localStorage
+  const slugsExistentes = new Set(lista.map((n) => n.slug));
+  const faltantes = NOTICIAS_INICIALES.filter((n) => !slugsExistentes.has(n.slug));
+  if (faltantes.length > 0) {
+    lista = [...faltantes, ...lista];
+    guardarColeccion('noticias', lista);
+  }
+  lista = lista
+    .slice()
+    .sort((a, b) => Date.parse(b.publicadoEn || '') - Date.parse(a.publicadoEn || ''));
 
   if (soloPublicadas) {
     lista = lista.filter((n) => n.estadoPublicacion === 'publicado');

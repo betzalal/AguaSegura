@@ -2,49 +2,64 @@
  * ============================================================================
  * ARCHIVO: src/modules/countries/countries.repository.js
  * PROPOSITO: Capa de acceso a datos para Paises y sus poligonos GeoJSON.
- *            MODO HIBRIDO:
+ *            MODO HIBRIDO RESILIENTE:
  *            1. Consulta paises activos en Django (/api/paises/).
  *            2. Fusiona con countries.json y poligonos GeoJSON locales.
  * ============================================================================
  */
 
-const config = require('../../config/env');
 const { readCollection, writeCollection } = require('../../utils/jsonStore');
+const { fetchDjangoList } = require('../../utils/djangoClient');
 
 const FILE_NAME = 'countries.json';
 const POLYGONS_FILE = 'countries_polygons.geojson';
 
-async function obtenerPaisesDjango() {
-  try {
-    const res = await fetch(`${config.djangoApiUrl}/paises/`, {
-      signal: AbortSignal.timeout(2500)
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    if (!Array.isArray(data)) return [];
-    return data;
-  } catch {
-    return [];
-  }
+function mapDjangoCountry(dj, localCountry = null) {
+  const iso = String(dj.codigo_iso || localCountry?.iso || '').toUpperCase();
+  const lat = Number(dj.latitud);
+  const lng = Number(dj.longitud);
+  const hasValidCenter = Number.isFinite(lat) && Number.isFinite(lng);
+
+  return {
+    ...(localCountry || {}),
+    iso,
+    nombre: dj.nombre || localCountry?.nombre || iso,
+    region: localCountry?.region || 'Sudamérica',
+    bandera_url: dj.bandera_url || localCountry?.bandera_url || '',
+    cobertura: localCountry?.cobertura || 'en_carga',
+    centro: hasValidCenter
+      ? { lat, lng }
+      : localCountry?.centro || { lat: -15, lng: -60 },
+    zoom_inicial: Number(dj.zoom) || localCountry?.zoom_inicial || 5,
+    bbox: localCountry?.bbox || null
+  };
 }
 
 async function listar() {
   const mockItems = readCollection(FILE_NAME);
-  const djangoPaises = await obtenerPaisesDjango();
-  if (!djangoPaises.length) return mockItems;
+  const djangoPaises = await fetchDjangoList('/paises/');
+  if (!djangoPaises || djangoPaises.length === 0) return mockItems;
 
-  return mockItems.map((pais) => {
-    const dj = djangoPaises.find((p) => p.codigo_iso.toUpperCase() === pais.iso.toUpperCase());
-    if (dj) {
-      return {
-        ...pais,
-        nombre: dj.nombre || pais.nombre,
-        centro: [Number(dj.latitud), Number(dj.longitud)],
-        bandera: dj.bandera_url || pais.bandera
-      };
-    }
-    return pais;
+  const djangoByIso = new Map(
+    djangoPaises
+      .filter((p) => p.codigo_iso)
+      .map((p) => [String(p.codigo_iso).toUpperCase(), p])
+  );
+
+  const merged = mockItems.map((pais) => {
+    const dj = djangoByIso.get(pais.iso.toUpperCase());
+    return dj ? mapDjangoCountry(dj, pais) : pais;
   });
+
+  const localIsos = new Set(mockItems.map((p) => p.iso.toUpperCase()));
+  for (const dj of djangoPaises) {
+    const iso = String(dj.codigo_iso || '').toUpperCase();
+    if (iso && !localIsos.has(iso)) {
+      merged.push(mapDjangoCountry(dj, null));
+    }
+  }
+
+  return merged;
 }
 
 async function obtenerPorId(iso) {

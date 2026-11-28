@@ -16,12 +16,9 @@
  * ============================================================================
  */
 
-import '../styles/compartido.css';
 import './mapa.css';
 import '../modules/mapa/estilos-mapa.css';
 
-import { montarHeader } from '../components/header';
-import { montarFooter } from '../components/footer';
 import { montarMapa } from '../modules/mapa';
 import { obtenerPaises, obtenerConfigSitio } from '../core/db';
 import { obtenerUsuarioActual } from '../core/auth';
@@ -29,12 +26,7 @@ import { puedeAccederAlPanel } from '../core/roles';
 import { PuntoMapa } from '../core/tipos';
 import { escaparTexto } from '../core/firebase';
 
-function inicializarPaginaMapa(): void {
-  montarHeader('mapa');
-  montarFooter({ mostrarBandaSuscripcion: true });
-
-  const mainEl = document.getElementById('app-main');
-  if (!mainEl) return;
+export function inicializarPaginaMapa(mainEl: HTMLElement): void {
 
   const params = new URLSearchParams(window.location.search);
   let capaActiva = (params.get('capa') as 'proyectos' | 'politicas' | 'ambos') || 'ambos';
@@ -376,10 +368,8 @@ function inicializarPaginaMapa(): void {
     const msg = event.data;
     if (!msg || msg.source !== 'agua-segura-visor') return;
     if (msg.type === 'abrir_historia' && typeof msg.payload?.noticia_slug === 'string') {
-      window.location.href = `/noticia.html?slug=${encodeURIComponent(msg.payload.noticia_slug)}`;
+      window.location.href = `/noticia?slug=${encodeURIComponent(msg.payload.noticia_slug)}`;
     }
   });
 }
-
-document.addEventListener('DOMContentLoaded', inicializarPaginaMapa);
 

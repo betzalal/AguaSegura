@@ -50,7 +50,18 @@ class NoticiaViewSet(viewsets.ReadOnlyModelViewSet):
         if destacada is not None:
             queryset = queryset.filter(destacada=(destacada.lower() in ['true', '1']))
 
+        tipo_noticia = self.request.query_params.get('tipo_noticia')
+        if tipo_noticia:
+            queryset = queryset.filter(tipo_noticia=tipo_noticia.lower())
+
         return queryset
+
+    @action(detail=False, methods=['get'], url_path='alertas')
+    def alertas(self, request):
+        """Devuelve noticias marcadas como Alerta Hídrica con coordenadas para el Mapa de Inicio."""
+        qs = self.get_queryset().filter(tipo_noticia='alerta').order_by('-fecha_publicacion')
+        serializer = NoticiaListSerializer(qs, many=True)
+        return Response(serializer.data)
 
 
 class VideoNoticiaViewSet(viewsets.ReadOnlyModelViewSet):

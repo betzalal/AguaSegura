@@ -20,6 +20,7 @@ const countriesRepo = require('../countries/countries.repository');
 const ideasRepo = require('../ideas/ideas.repository');
 const categoriesRepo = require('../categories/categories.repository');
 const pointsRepo = require('../points/points.repository');
+const { fetchDjangoList } = require('../../utils/djangoClient');
 const AppError = require('../../utils/appError');
 
 const ETIQUETAS_ESCALON = {
@@ -285,12 +286,38 @@ function calcularPuntajePaisIdea(puntos, cobertura, fechaReferencia = new Date()
  * Soporta filtrar por idea (?idea=cosecha_lluvia o general) y por capa (?capa=proyectos|politicas).
  */
 async function obtenerRanking({ ideaSlug = null, capaSlug = null } = {}) {
-  const [paises, ideas, categorias, todosLosPuntos] = await Promise.all([
-    countriesRepo.listar(),
-    ideasRepo.listar({ soloActivas: true }),
-    categoriesRepo.listar({ soloActivas: true }),
-    pointsRepo.listar({ incluirNoPublicados: false })
-  ]);
+  const [paises, ideas, categorias, todosLosPuntos, djangoEscala, djangoAdopcion] =
+    await Promise.all([
+      countriesRepo.listar(),
+      ideasRepo.listar({ soloActivas: true }),
+      categoriesRepo.listar({ soloActivas: true }),
+      pointsRepo.listar({ incluirNoPublicados: false }),
+      fetchDjangoList('/escalapuntaje/'),
+      fetchDjangoList('/adopcion/actual/')
+    ]);
+
+  const etiquetasEscala = { ...ETIQUETAS_ESCALON };
+  if (Array.isArray(djangoEscala)) {
+    for (const esc of djangoEscala) {
+      if (esc.valor !== undefined && esc.valor !== null && esc.nombre) {
+        etiquetasEscala[String(esc.valor)] = esc.descripcion
+          ? `${esc.nombre}: ${esc.descripcion}`
+          : esc.nombre;
+      }
+    }
+  }
+
+  const adopcionMap = new Map();
+  if (Array.isArray(djangoAdopcion)) {
+    for (const adj of djangoAdopcion) {
+      if (adj.pais_codigo && adj.idea_slug) {
+        const key = `${String(adj.pais_codigo).toUpperCase()}::${String(adj.idea_slug)
+          .toLowerCase()
+          .replace(/-/g, '_')}`;
+        adopcionMap.set(key, adj);
+      }
+    }
+  }
 
   let ideaSeleccionada = null;
   if (ideaSlug && ideaSlug !== 'general' && ideaSlug !== 'todas') {
@@ -321,6 +348,22 @@ async function obtenerRanking({ ideaSlug = null, capaSlug = null } = {}) {
     if (ideaSeleccionada) {
       const puntosIdea = puntosPais.filter((pt) => pt.idea_id === ideaSeleccionada.id);
       const evaluacion = calcularPuntajePaisIdea(puntosIdea, pais.cobertura);
+      const adjKey = `${pais.iso.toUpperCase()}::${String(
+        ideaSeleccionada.slug || ideaSeleccionada.id
+      )
+        .toLowerCase()
+        .replace(/-/g, '_')}`;
+      const adjDjango = !capaSeleccionada ? adopcionMap.get(adjKey) : null;
+
+      if (adjDjango && adjDjango.nivel !== undefined && adjDjango.nivel !== null && pais.cobertura !== 'sin_datos') {
+        const puntajeDjango = Math.max(-5, Math.min(5, Number(adjDjango.nivel)));
+        evaluacion.puntaje = puntajeDjango;
+        evaluacion.escalon_base = puntajeDjango;
+        evaluacion.tramo = clasificarTramo(puntajeDjango);
+        evaluacion.etiqueta =
+          etiquetasEscala[String(puntajeDjango)] || evaluacion.etiqueta;
+        evaluacion.fuente_puntaje = 'django_adopcion';
+      }
 
       return {
         iso: pais.iso,

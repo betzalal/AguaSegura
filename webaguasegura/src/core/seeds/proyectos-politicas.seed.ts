@@ -453,6 +453,45 @@ export const POLITICAS_INICIALES: Politica[] = [
 ];
 
 export const NOTICIAS_INICIALES: Noticia[] = [
+  {
+    id: 'not-alerta-titicaca-2026',
+    codigo: 'CRI-PE-2026-01',
+    titulo: 'Lago Titicaca podría perder 80 centímetros de nivel hasta diciembre por déficit de lluvias y altas temperaturas en Puno',
+    slug: 'lago-titicaca-podria-perder-80-centimetros-nivel-2026',
+    bajada:
+      'El Senamhi advierte que el principal lago del altiplano peruano ya perdió 63 centímetros durante 2026 y prevé una reducción adicional de hasta 20 centímetros antes de finalizar el año.',
+    cuerpo: `
+      <p class="lead">La disminución de las reservas de agua en el altiplano peruano vuelve a poner en atención las condiciones climáticas de la región Puno. El lago Titicaca registra una reducción sostenida de su nivel durante 2026, en un contexto marcado por la escasez de precipitaciones y las temperaturas elevadas.</p>
+      <figure style="margin:1.25rem 0;">
+        <img src="/noticias/alerta-lago-titicaca-2026.jpg" alt="Vista aérea del lago Titicaca en Puno (Perú)" style="width:100%;border-radius:12px;object-fit:cover;" />
+        <figcaption style="font-size:0.8rem;color:var(--color-texto-secundario);margin-top:0.4rem;">Vista aérea del lago Titicaca desde la región Puno (Perú). Fuente: Infobae / EFE.</figcaption>
+      </figure>
+      <p>El comportamiento del principal lago del altiplano refleja las dificultades para mantener sus niveles de agua durante la temporada seca. La falta de lluvias limita el aporte de agua que recibe este ecosistema, mientras que el calor favorece una mayor pérdida por evaporación.</p>
+      <p>Las condiciones meteorológicas previstas para las próximas semanas tampoco anticipan una recuperación inmediata. Aunque existe la posibilidad de precipitaciones en la zona, su intensidad no sería suficiente para compensar el déficit acumulado durante el año.</p>
+      <p>El Servicio Nacional de Meteorología e Hidrología (Senamhi) de Puno mantiene el seguimiento de esta situación y advierte que la disminución continuará durante noviembre y diciembre. Las estimaciones del organismo contemplan una caída mayor antes del cierre de 2026.</p>
+      <h3>Senamhi estima una reducción de 80 centímetros hasta diciembre</h3>
+      <p>Sixto Flores Sancho, jefe zonal del Senamhi en Puno, informó que el lago Titicaca perdió aproximadamente 63 centímetros de nivel durante 2026. Según sus proyecciones, todavía podría descender entre 15 y 20 centímetros adicionales durante las próximas semanas.</p>
+      <blockquote>"De cumplirse esta estimación, la reducción acumulada alcanzaría cerca de 80 centímetros al finalizar diciembre. Durante 2025 el lago ya había registrado una disminución de 62 centímetros."</blockquote>
+      <p>Flores Sancho explicó que uno de los principales factores detrás del descenso es el déficit de precipitaciones asociado a la presencia del Fenómeno El Niño. Esta situación reduce el aporte de lluvias que alimenta el lago y contribuye a mantener su volumen de agua.</p>
+      <p>A este escenario se suma el incremento de las temperaturas en Puno. El calor favorece la evaporación y acelera la pérdida de agua de la superficie del lago. Como referencia, el representante del Senamhi señaló que la temperatura alcanzó los 24 grados centígrados en la región.</p>
+      <h3>Precipitaciones presentan un déficit de hasta 60 %</h3>
+      <p>Las mediciones del Senamhi identifican un déficit de precipitaciones de entre 30 % y 60 % en la zona altiplánica. Estos porcentajes reflejan la diferencia entre las lluvias registradas y los valores habituales para el periodo.</p>
+      <p>El organismo meteorológico prevé precipitaciones de ligera a moderada intensidad durante las próximas semanas. Sin embargo, estas condiciones no representarían un cambio suficiente para detener la reducción del nivel del lago durante lo que resta de 2026.</p>
+      <p><strong>Fuente original:</strong> <a href="https://www.infobae.com/peru/2026/11/18/lago-titicaca-podria-perder-80-centimetros-de-nivel-hasta-diciembre-por-deficit-de-lluvias-y-altas-temperaturas-en-puno/" target="_blank" rel="noopener">Infobae Perú (Jazmine Angulo, 18 nov 2026) — Datos Senamhi Puno</a>.</p>
+    `,
+    portada: '/noticias/alerta-lago-titicaca-2026.jpg',
+    tipo: 'alerta',
+    refTipo: 'ninguno',
+    refId: 'alerta-titicaca-2026',
+    paisIso: 'PE',
+    ideaId: 'gestion_cuencas',
+    etiquetas: ['Alerta Hídrica', 'Lago Titicaca', 'Puno', 'PE', 'Sequía', 'Senamhi'],
+    autorUid: 'redaccion-infobae-senamhi',
+    autorNombre: 'Jazmine Angulo (Infobae) · Alerta Agua Segura',
+    destacado: true,
+    publicadoEn: '2026-11-18T19:32:00.000Z',
+    estadoPublicacion: 'publicado'
+  },
   ...PROYECTOS_INICIALES.map((pry, index): Noticia => ({
     id: pry.noticiaId,
     codigo: pry.codigo,

@@ -22,11 +22,8 @@
  * ============================================================================
  */
 
-import '../styles/compartido.css';
 import './noticias.css';
 
-import { montarHeader } from '../components/header';
-import { montarFooter } from '../components/footer';
 import { renderTarjetaNoticia } from '../components/tarjeta-noticia';
 import {
   obtenerNoticias,
@@ -38,6 +35,35 @@ import {
 } from '../core/db';
 import { Noticia, Pais } from '../core/tipos';
 import { escaparTexto } from '../core/firebase';
+import {
+  fetchNoticias,
+  fetchOrganizaciones,
+  resolveMediaUrl,
+  type NoticiaListDjango
+} from '../core/api';
+
+function mapearNoticiaApi(n: NoticiaListDjango): Noticia {
+  const esPol = n.codigo?.startsWith('POL') || n.titulo.toLowerCase().includes('ley');
+  return {
+    id: String(n.id),
+    codigo: n.codigo || `NOT-${n.id}`,
+    titulo: n.titulo,
+    slug: n.slug,
+    bajada: n.bajada_resumen || '',
+    cuerpo: n.contenido || '',
+    portada: resolveMediaUrl(n.foto_portada_url) || '/mock/img-cosecha-1.svg',
+    tipo: esPol ? 'politica' : 'proyecto',
+    refTipo: esPol ? 'politica' : 'proyecto',
+    paisIso: (n.pais_codigo || 'BO').toUpperCase(),
+    ideaId: 'cosecha_lluvia',
+    etiquetas: n.pais_nombre ? [n.pais_nombre] : [],
+    autorUid: 'django',
+    autorNombre: n.autor_nombre || 'Equipo Agua Segura',
+    destacado: n.destacada,
+    publicadoEn: n.fecha_publicacion || new Date().toISOString(),
+    estadoPublicacion: 'publicado'
+  };
+}
 
 const ICON_COMMENT = `
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -678,18 +704,23 @@ function renderizarBloqueEditorialRepetido(
   `;
 }
 
-function inicializarNoticias(): void {
-  montarHeader('noticias');
-  montarFooter({ mostrarBandaSuscripcion: true });
-
-  const mainEl = document.getElementById('app-main');
-  if (!mainEl) return;
-
+export async function inicializarNoticias(mainEl: HTMLElement): Promise<void> {
   const paises = obtenerPaises();
-  const todasLasNoticias = obtenerNoticias();
+  const [noticiasApi, orgsApi] = await Promise.all([
+    fetchNoticias(),
+    fetchOrganizaciones()
+  ]);
+
+  const todasLasNoticias =
+    noticiasApi && noticiasApi.length > 0
+      ? noticiasApi.map(mapearNoticiaApi)
+      : obtenerNoticias();
   const totalArticulosBD = todasLasNoticias.length;
   const totalAutoresBD =
-    obtenerUsuarios().length + obtenerOrganizaciones({ soloAprobadas: true }).length;
+    obtenerUsuarios().length +
+    (orgsApi && orgsApi.length > 0
+      ? orgsApi.length
+      : obtenerOrganizaciones({ soloAprobadas: true }).length);
 
   mainEl.innerHTML = `
     <section class="as-news-magazine-section">
@@ -796,5 +827,3 @@ function inicializarNoticias(): void {
     cursorNoticias += 6;
   });
 }
-
-document.addEventListener('DOMContentLoaded', inicializarNoticias);

@@ -20,18 +20,22 @@ export function renderTarjetaNoticia(
   const { destacada = false } = opciones;
 
   const badgeClass =
-    noticia.tipo === 'politica'
-      ? 'as-badge--politica'
-      : noticia.tipo === 'proyecto'
-        ? 'as-badge--proyecto'
-        : 'as-badge--avance';
+    noticia.tipo === 'alerta'
+      ? 'as-badge--alerta'
+      : noticia.tipo === 'politica'
+        ? 'as-badge--politica'
+        : noticia.tipo === 'proyecto'
+          ? 'as-badge--proyecto'
+          : 'as-badge--avance';
 
   const badgeLabel =
-    noticia.tipo === 'politica'
-      ? '⚖️ Política'
-      : noticia.tipo === 'proyecto'
-        ? '💧 Proyecto'
-        : '✨ Avance';
+    noticia.tipo === 'alerta'
+      ? '🚨 Alerta'
+      : noticia.tipo === 'politica'
+        ? '⚖️ Política'
+        : noticia.tipo === 'proyecto'
+          ? '💧 Proyecto'
+          : '✨ Avance';
 
   const fechaLegible = new Date(noticia.publicadoEn).toLocaleDateString('es-ES', {
     day: '2-digit',

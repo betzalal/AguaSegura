@@ -13,7 +13,29 @@ SECRET_KEY = 'django-insecure-sm6l7l6u2hs+bf%7vt+$073f9cc=^0!y@#am8#x(r58_gp&-^f
 
 DEBUG = True
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = [
+    '144.91.118.73',
+    'localhost',
+    '127.0.0.1',
+    'aguasegura.org',
+    'www.aguasegura.org',
+    'api.aguasegura.org',
+    'mapa.aguasegura.org',
+    '*',
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    'http://144.91.118.73',
+    'http://144.91.118.73:8000',
+    'http://localhost',
+    'http://localhost:8000',
+    'http://localhost:5173',
+    'http://127.0.0.1',
+    'https://aguasegura.org',
+    'https://www.aguasegura.org',
+    'https://api.aguasegura.org',
+    'https://mapa.aguasegura.org',
+]
 
 
 # Application definition

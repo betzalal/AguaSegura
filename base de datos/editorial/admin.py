@@ -62,6 +62,8 @@ class ComentarioNoticiaInline(admin.TabularInline):
 class NoticiaAdmin(admin.ModelAdmin):
     list_display = (
         'titulo',
+        'tipo_noticia',
+        'severidad_alerta',
         'codigo',
         'pais',
         'vista_portada',
@@ -72,7 +74,7 @@ class NoticiaAdmin(admin.ModelAdmin):
         'estado',
         'fecha_publicacion'
     )
-    list_filter = ('estado', 'destacada', 'pais', 'fecha_publicacion')
+    list_filter = ('tipo_noticia', 'severidad_alerta', 'estado', 'destacada', 'pais', 'fecha_publicacion')
     search_fields = ('titulo', 'codigo', 'bajada_resumen', 'contenido')
     prepopulated_fields = {'slug': ('titulo',)}
     raw_id_fields = ('iniciativa_relacionada', 'autor')
