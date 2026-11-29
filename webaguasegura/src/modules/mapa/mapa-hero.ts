@@ -269,7 +269,7 @@ export async function montarMapaHero(contenedor: HTMLElement): Promise<void> {
       <div class="as-seismic-map-stage" id="seismic-map-stage">
         <div class="as-seismic-webp-crop" aria-hidden="true">
           <img
-            src="/datos/Sudam%C3%A9rica-Blue.svg.webp"
+            src="/datos/sudamerica-blue.svg.webp"
             alt="Mapa de Sudamérica Agua Segura"
             class="as-seismic-webp-img"
           />
