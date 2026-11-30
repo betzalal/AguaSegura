@@ -19,14 +19,14 @@ export interface FirebaseEnvConfig {
 }
 
 export const firebaseConfig: FirebaseEnvConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyDemoKey-AguaSegura2026',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'aguasegura-org.firebaseapp.com',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'aguasegura-org',
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'aguasegura-org.appspot.com',
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '100000000000',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:100000000000:web:aguasegura2026',
+  apiKey: import.meta.env?.VITE_FIREBASE_API_KEY || 'AIzaSyDemoKey-AguaSegura2026',
+  authDomain: import.meta.env?.VITE_FIREBASE_AUTH_DOMAIN || 'aguasegura-org.firebaseapp.com',
+  projectId: import.meta.env?.VITE_FIREBASE_PROJECT_ID || 'aguasegura-org',
+  storageBucket: import.meta.env?.VITE_FIREBASE_STORAGE_BUCKET || 'aguasegura-org.appspot.com',
+  messagingSenderId: import.meta.env?.VITE_FIREBASE_MESSAGING_SENDER_ID || '100000000000',
+  appId: import.meta.env?.VITE_FIREBASE_APP_ID || '1:100000000000:web:aguasegura2026',
   // Mientras la base de datos se está creando, funciona con el motor reactivo local
-  useMockDatabase: import.meta.env.VITE_USE_MOCK_DB !== 'false'
+  useMockDatabase: import.meta.env?.VITE_USE_MOCK_DB !== 'false'
 };
 
 /**

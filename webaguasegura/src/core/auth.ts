@@ -100,7 +100,7 @@ export function obtenerUsuarioActual(): Usuario | null {
 
 export function iniciarSesionConCorreo(
   correo: string,
-  _contrasena: string
+  contrasena: string
 ): { ok: boolean; usuario?: Usuario; error?: string } {
   const cleanEmail = correo.trim().toLowerCase();
   const usuarios = obtenerUsuarios();
@@ -116,6 +116,14 @@ export function iniciarSesionConCorreo(
     return {
       ok: false,
       error: 'Esta cuenta se encuentra suspendida temporalmente.'
+    };
+  }
+
+  // Si la cuenta tiene contraseña registrada, verificarla
+  if (encontrado.contrasena && contrasena && encontrado.contrasena !== contrasena) {
+    return {
+      ok: false,
+      error: 'La contraseña ingresada es incorrecta. Por favor verifícala e intenta nuevamente.'
     };
   }
 
@@ -140,6 +148,7 @@ export function registrarNuevoUsuario(datos: {
   apellido: string;
   paisIso: string;
   correo: string;
+  contrasena?: string;
   institucion?: string;
   aceptoTerminos: boolean;
 }): { ok: boolean; usuario?: Usuario; error?: string } {
@@ -158,6 +167,7 @@ export function registrarNuevoUsuario(datos: {
     nombre: datos.nombre.trim(),
     apellido: datos.apellido.trim(),
     correo: cleanEmail,
+    contrasena: datos.contrasena,
     paisIso: datos.paisIso.toUpperCase(),
     rol: 'miembro',
     paisesAsignados: [],

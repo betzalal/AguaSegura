@@ -35,6 +35,7 @@ export interface Usuario {
   nombre: string;
   apellido: string;
   correo: string;
+  contrasena?: string;
   fotoUrl?: string;
   paisIso: string;
   rol: RolUsuario;

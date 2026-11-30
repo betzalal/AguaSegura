@@ -121,6 +121,7 @@ async function onRegisterSubmit(): Promise<void> {
     apellido: regApellido.value,
     paisIso: regPaisIso.value || 'BO',
     correo: regCorreo.value,
+    contrasena: regPassword.value,
     aceptoTerminos: regAceptoTerminos.value
   });
   if (res.ok) {

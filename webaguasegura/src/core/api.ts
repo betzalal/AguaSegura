@@ -11,13 +11,13 @@
  */
 
 export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api'
+  import.meta.env?.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api'
 ).replace(/\/$/, '');
 
 export const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api$/, '');
 
 export const MAPA_API_BASE_URL = (
-  import.meta.env.VITE_MAPA_API_URL || 'http://localhost:3000/api/v1'
+  import.meta.env?.VITE_MAPA_API_URL || 'http://localhost:3000/api/v1'
 ).replace(/\/$/, '');
 
 const FIREBASE_TOKEN_KEY = 'aguasegura_firebase_id_token';
