@@ -8,6 +8,18 @@
  * ============================================================================
  */
 
+import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  type Auth,
+  type UserCredential
+} from 'firebase/auth';
+
 export interface FirebaseEnvConfig {
   apiKey: string;
   authDomain: string;
@@ -28,6 +40,54 @@ export const firebaseConfig: FirebaseEnvConfig = {
   // Mientras la base de datos se está creando, funciona con el motor reactivo local
   useMockDatabase: import.meta.env?.VITE_USE_MOCK_DB !== 'false'
 };
+
+let _firebaseApp: FirebaseApp | null = null;
+let _firebaseAuth: Auth | null = null;
+
+export function obtenerFirebaseApp(): FirebaseApp {
+  if (!_firebaseApp) {
+    _firebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+  }
+  return _firebaseApp;
+}
+
+export function obtenerFirebaseAuth(): Auth {
+  if (!_firebaseAuth) {
+    _firebaseAuth = getAuth(obtenerFirebaseApp());
+  }
+  return _firebaseAuth;
+}
+
+/**
+ * Abre el selector oficial de cuentas de Google (popup de Google Accounts)
+ * devolviendo el usuario autenticado con su nombre, correo, foto y token JWT.
+ */
+export async function iniciarSesionConGooglePopup(): Promise<UserCredential> {
+  const auth = obtenerFirebaseAuth();
+  const provider = new GoogleAuthProvider();
+  // Fuerza a Google a mostrar la pantalla de selección de cuenta (como en Uyway)
+  provider.setCustomParameters({ prompt: 'select_account' });
+  return await signInWithPopup(auth, provider);
+}
+
+export async function registrarConCorreoFirebase(correo: string, contrasena: string): Promise<UserCredential> {
+  const auth = obtenerFirebaseAuth();
+  return await createUserWithEmailAndPassword(auth, correo, contrasena);
+}
+
+export async function loginConCorreoFirebase(correo: string, contrasena: string): Promise<UserCredential> {
+  const auth = obtenerFirebaseAuth();
+  return await signInWithEmailAndPassword(auth, correo, contrasena);
+}
+
+export async function cerrarSesionFirebase(): Promise<void> {
+  try {
+    const auth = obtenerFirebaseAuth();
+    await firebaseSignOut(auth);
+  } catch {
+    // Ignorar si no había sesión activa en Firebase
+  }
+}
 
 /**
  * Sanitizador de HTML robusto contra XSS (equivalente a DOMPurify)

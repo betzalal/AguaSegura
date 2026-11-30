@@ -8,9 +8,10 @@ import {
   registrarNuevoUsuario,
   sincronizarPerfilConBackend
 } from '../core/auth';
-import { firebaseConfig } from '../core/firebase';
-import { obtenerPaises } from '../core/db';
-import type { RolUsuario } from '../core/tipos';
+import { firebaseConfig, iniciarSesionConGooglePopup } from '../core/firebase';
+import { setFirebaseIdToken } from '../core/api';
+import { obtenerUsuarios, guardarUsuarios, obtenerPaises } from '../core/db';
+import type { RolUsuario, Usuario } from '../core/tipos';
 
 const route = useRoute();
 const router = useRouter();
@@ -34,9 +35,89 @@ function syncTab(): void {
   feedback.value = null;
 }
 
-function onGoogleAuth(): void {
-  const usr = iniciarSesionDemoPorRol('colaborador_pais');
-  if (usr) router.push('/cuenta');
+async function onGoogleAuth(): Promise<void> {
+  feedback.value = null;
+  try {
+    const cred = await iniciarSesionConGooglePopup();
+    const user = cred.user;
+    const token = await user.getIdToken();
+
+    // Guardar token JWT de Firebase para cabeceras Authorization: Bearer
+    setFirebaseIdToken(token);
+
+    // 1. Intentar sincronización automática con Django Backend
+    let usuarioSincronizado: Usuario | null = null;
+    try {
+      usuarioSincronizado = await sincronizarPerfilConBackend(token);
+    } catch {
+      // Backend en espera o modo sin conexión
+    }
+
+    // 2. Si Django aún no responde, crear/actualizar la sesión en el cliente con sus datos reales de Google
+    if (!usuarioSincronizado) {
+      const partes = (user.displayName || 'Usuario').trim().split(/\s+/);
+      const nombre = partes[0] || 'Usuario';
+      const apellido = partes.slice(1).join(' ') || '';
+      const email = user.email || '';
+
+      const usuarios = obtenerUsuarios();
+      const existente = usuarios.find(
+        (u) => u.correo.toLowerCase() === email.toLowerCase() || u.uid === user.uid
+      );
+
+      const usuarioGoogle: Usuario = {
+        uid: user.uid,
+        nombre: existente?.nombre || nombre,
+        apellido: existente?.apellido || apellido,
+        correo: email,
+        fotoUrl: user.photoURL || undefined,
+        paisIso: existente?.paisIso || 'BO',
+        rol: existente?.rol || 'miembro',
+        paisesAsignados: existente?.paisesAsignados || [],
+        institucion: existente?.institucion || '',
+        estado: 'activo',
+        aceptoTerminos: true,
+        creadoEn: existente?.creadoEn || new Date().toISOString(),
+        ultimoAcceso: new Date().toISOString()
+      };
+
+      if (existente) {
+        const idx = usuarios.indexOf(existente);
+        usuarios[idx] = { ...usuarios[idx], ...usuarioGoogle };
+      } else {
+        usuarios.push(usuarioGoogle);
+      }
+
+      guardarUsuarios(usuarios);
+      localStorage.setItem('aguasegura_session_uid_v1', usuarioGoogle.uid);
+      window.dispatchEvent(new CustomEvent('aguasegura:auth-change', { detail: usuarioGoogle }));
+    }
+
+    router.push('/cuenta');
+  } catch (err: any) {
+    console.error('Error Google Auth:', err);
+    if (err?.code === 'auth/popup-closed-by-user') {
+      feedback.value = {
+        tipo: 'info',
+        mensaje: 'La ventana de Google fue cerrada antes de completar el inicio de sesión.'
+      };
+    } else if (err?.code === 'auth/invalid-api-key' || err?.code === 'auth/api-key-not-valid.pleas-pass-a-valid-api-key') {
+      feedback.value = {
+        tipo: 'error',
+        mensaje: 'Falta configurar la API Key de Firebase en el archivo .env (VITE_FIREBASE_API_KEY).'
+      };
+    } else if (err?.code === 'auth/unauthorized-domain') {
+      feedback.value = {
+        tipo: 'error',
+        mensaje: `El dominio actual (${window.location.hostname}) no está autorizado en la consola de Firebase Authentication ➔ Settings ➔ Authorized Domains.`
+      };
+    } else {
+      feedback.value = {
+        tipo: 'error',
+        mensaje: `No se pudo conectar con Google: ${err?.message || 'Error de autenticación'}`
+      };
+    }
+  }
 }
 
 function onForgotPass(): void {

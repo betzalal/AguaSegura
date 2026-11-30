@@ -21,6 +21,7 @@ import {
   setFirebaseIdToken,
   resolveMediaUrl
 } from './api';
+import { cerrarSesionFirebase } from './firebase';
 
 const SESSION_KEY = 'aguasegura_session_uid_v1';
 const BACKEND_USER_KEY = 'aguasegura_backend_user_v1';
@@ -214,6 +215,7 @@ export function cerrarSesion(): void {
   localStorage.removeItem(SESSION_KEY);
   localStorage.removeItem(BACKEND_USER_KEY);
   setFirebaseIdToken(null);
+  cerrarSesionFirebase();
   window.dispatchEvent(new CustomEvent('aguasegura:auth-change', { detail: null }));
 }
 
