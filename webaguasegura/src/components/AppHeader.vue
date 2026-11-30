@@ -227,6 +227,13 @@ onUnmounted(() => {
             <RouterLink to="/cuenta" class="as-user-dropdown__item">
               👤 Mi cuenta
             </RouterLink>
+            <RouterLink
+              to="/post-editor"
+              class="as-user-dropdown__item"
+              style="font-weight:700;color:var(--color-azul-profundo);"
+            >
+              ✍️ Crear publicación (Editor)
+            </RouterLink>
             <RouterLink v-if="esColaboradorOPanel" to="/panel" class="as-user-dropdown__item">
               🎛️ Mi panel ({{ usuario.paisesAsignados.join(', ') || 'Global' }})
             </RouterLink>

@@ -32,17 +32,19 @@ import { renderChipPais } from '../components/chip-pais';
 import {
   obtenerBiblioteca,
   obtenerProyectos,
+  obtenerNoticias,
   obtenerPaises,
   obtenerPaisPorIso,
   obtenerConfigSitio
 } from '../core/db';
-import { escaparTexto, sanitizarHtml } from '../core/firebase';
+import { escaparTexto } from '../core/firebase';
 import { DetalleLibroBiblioteca, DocumentoBiblioteca, Proyecto } from '../core/tipos';
 import {
   fetchDocumentosBiblioteca,
   resolveMediaUrl,
   type DocumentoBibliotecaDjango
 } from '../core/api';
+import { guardarPdfEnIdb, obtenerCualquierPdfDeIdb } from '../core/idb-storage';
 
 function mapearDocumentoBibliotecaApi(d: DocumentoBibliotecaDjango, idx: number): ItemBibliotecaUnificado {
   const numStr = String(idx + 1).padStart(2, '0');
@@ -111,6 +113,8 @@ export interface ItemBibliotecaUnificado {
   id: string;
   codigoNumero: string;
   slug: string;
+  noticiaSlug?: string;
+  videoUrl?: string;
   origen: 'libro' | 'proyecto';
   tipoEtiqueta: string;
   titulo: string;
@@ -168,6 +172,7 @@ function renderFondoVideoBiblioteca(videoUrl: string, posterUrl: string): string
 function construirCatalogoLibrosYProyectos(): ItemBibliotecaUnificado[] {
   const docs = obtenerBiblioteca();
   const proyectos = obtenerProyectos({ soloPublicados: true });
+  const noticias = obtenerNoticias();
   const paises = obtenerPaises();
 
   const obtenerNombrePais = (iso: string): string => {
@@ -182,23 +187,41 @@ function construirCatalogoLibrosYProyectos(): ItemBibliotecaUnificado[] {
         ? d.detallesRectangulos
         : [{ etiqueta: `${d.anio} · ${d.tipo.toUpperCase()}`, texto: d.resumen }];
 
-    const cuerpoHtml =
-      d.cuerpoLibro ||
-      `
-        <p class="lead">${escaparTexto(d.resumen)}</p>
-        <h3>1. Contexto y aplicación práctica en Sudamérica</h3>
-        <p>Documento técnico registrado en la Biblioteca de Agua Segura por <strong>${escaparTexto(d.fuente)}</strong> con el propósito de facilitar su adopción en municipios, escuelas y comunidades.</p>
-        <blockquote>"Compartir estándares técnicos verificados permite que cada comunidad ahorre años de prueba y error en la protección de su agua."</blockquote>
-        <h3>2. Lineamientos de implementación</h3>
-        <p>El expediente detalla los criterios de diseño, costos referenciales, mantenimiento preventivo e indicadores de calidad de agua que aseguran la sostenibilidad del sistema a largo plazo.</p>
-        <h3>3. Conclusiones y descarga</h3>
-        <p>Puedes consultar y descargar el documento íntegro desde el botón lateral para adaptarlo a las condiciones de tu cuenca o localidad.</p>
-      `;
+    // Vincular con la Noticia que trajo este libro para heredar su Primera Imagen (Portada) y su Video
+    const notRel =
+      noticias.find(
+        (n) =>
+          n.slug === d.slug ||
+          `${n.slug}-doc` === d.slug ||
+          d.etiquetas?.includes(n.slug) ||
+          d.etiquetas?.includes(n.codigo) ||
+          d.relacionados?.some((r) => r.slug === n.slug || r.id === n.codigo) ||
+          n.bajada.trim() === d.resumen.trim() ||
+          n.titulo.toLowerCase() === d.titulo.replace(/\.pdf$/i, '').toLowerCase()
+      ) ||
+      (d.id.startsWith('bib-17') ? noticias.find((n) => n.id.startsWith('not-17')) : undefined);
+
+    let primeraImagenNoticia = d.imagenFondo || '';
+    if ((!primeraImagenNoticia || primeraImagenNoticia.startsWith('/mock/')) && notRel) {
+      if (notRel.portada && !notRel.portada.startsWith('/mock/')) {
+        primeraImagenNoticia = notRel.portada;
+      } else {
+        const matchImg = notRel.cuerpo.match(/<img[^>]+src=["']([^"']+)["']/i);
+        if (matchImg && matchImg[1]) {
+          primeraImagenNoticia = matchImg[1];
+        }
+      }
+    }
+
+    const tituloLimpio = d.titulo.replace(/\.pdf$/i, '');
+    const cuerpoHtml = d.cuerpoLibro || notRel?.cuerpo || `<p class="lead">${escaparTexto(d.resumen)}</p>`;
 
     return {
       id: d.id,
       codigoNumero: numStr,
       slug: d.slug,
+      noticiaSlug: notRel?.slug,
+      videoUrl: notRel?.videoUrl,
       origen: 'libro',
       tipoEtiqueta:
         d.tipo === 'ley'
@@ -206,14 +229,14 @@ function construirCatalogoLibrosYProyectos(): ItemBibliotecaUnificado[] {
           : d.tipo === 'hito'
             ? 'Hito Histórico'
             : 'Libro / Manual Técnico',
-      titulo: d.titulo,
+      titulo: tituloLimpio,
       autorNombre: d.fuente || 'Equipo Editorial Agua Segura',
       institucionNombre: d.fuente || 'Biblioteca Agua Segura',
       paisIso: d.paisIso,
       paisNombre: obtenerNombrePais(d.paisIso),
       fechaLegible: d.fechaExacta,
       resumen: d.resumen,
-      imagenFondo: d.imagenFondo || '/mock/img-cuenca-1.svg',
+      imagenFondo: primeraImagenNoticia || '/mock/img-cuenca-1.svg',
       detallesRectangulos: detalles,
       cuerpoLecturaHtml: cuerpoHtml,
       archivoDescargaUrl: d.archivoUrl || '/mock/estudio-demo.pdf'
@@ -370,10 +393,23 @@ export function inicializarBiblioteca(mainEl: HTMLElement): () => void {
       <!-- ESCENARIO DE PANTALLA COMPLETA (100% VIEWPORT) PARA LAS PARTES 1, 2, 3 Y 4 -->
       <div class="as-bib-hero-part1" id="bib-hero-part1">
         <div class="as-bib-hero-part1__bg" id="bib-showcase-bg"></div>
-        <div class="as-bib-hero-part1__scrim"></div>
+        <div id="bib-showcase-video-bg" style="position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;"></div>
+        <div class="as-bib-hero-part1__scrim" style="z-index:2;"></div>
 
-        <!-- Espacio superior de la Parte 1 (para apreciar la imagen de fondo arriba como en el ejemplo) -->
-        <div class="as-bib-hero-part1__top-space">
+        <!-- Reproductor de video en primer plano con sonido y controles al pulsar "Entrar al video" -->
+        <div id="bib-showcase-video-foreground" hidden style="position:absolute;inset:0;z-index:85;background:#020617;display:none;flex-direction:column;"></div>
+
+        <!-- Espacio superior de la Parte 1 (con botón "Entrar al video" y "Volver a la Biblioteca" a la derecha) -->
+        <div class="as-bib-hero-part1__top-space" style="position:relative;z-index:10;display:flex;justify-content:flex-end;align-items:center;gap:0.75rem;">
+          <button
+            type="button"
+            class="as-bib-back-mosaic-top"
+            id="btn-enter-video-showcase"
+            hidden
+            style="background:rgba(2,132,199,0.92);border-color:#38bdf8;color:#ffffff;font-weight:800;display:none;"
+          >
+            🎬 Entrar al video
+          </button>
           <button type="button" class="as-bib-back-mosaic-top" id="btn-close-showcase">
             ← Volver a la Biblioteca
           </button>
@@ -597,13 +633,89 @@ export function inicializarBiblioteca(mainEl: HTMLElement): () => void {
   const sideCategory = document.getElementById('bib-side-category');
   const downloadBtn = document.getElementById('btn-download-book') as HTMLAnchorElement | null;
 
-  const abrirLibroCompleto = (slug: string) => {
-    const item = catalogo.find((x) => x.slug === slug) || catalogo[0];
+  const abrirLibroCompleto = async (slug: string) => {
+    const docsLocales = obtenerBiblioteca();
+    const docRel = docsLocales.find(
+      (d) =>
+        d.slug === slug ||
+        d.slug === `${slug}-doc` ||
+        d.etiquetas?.includes(slug) ||
+        d.relacionados?.some((r) => r.slug === slug || r.id === slug)
+    );
+    const slugBusqueda = docRel ? docRel.slug : slug;
+    const item =
+      catalogo.find((x) => x.slug === slugBusqueda || x.slug === slug) || catalogo[0];
     const paisObj = obtenerPaisPorIso(item.paisIso);
 
-    // Parte 1: Imagen de fondo
+    // Parte 1: Primera imagen de la noticia como fondo + Video reproduciéndose en el fondo si existe
     if (showcaseBg) {
       showcaseBg.style.backgroundImage = `url('${item.imagenFondo}')`;
+    }
+
+    const videoBgEl = document.getElementById('bib-showcase-video-bg');
+    const videoFgEl = document.getElementById('bib-showcase-video-foreground');
+    const btnEnterVideo = document.getElementById('btn-enter-video-showcase') as HTMLButtonElement | null;
+
+    if (videoFgEl) {
+      videoFgEl.hidden = true;
+      videoFgEl.style.display = 'none';
+      videoFgEl.innerHTML = '';
+    }
+
+    if (item.videoUrl && videoBgEl && btnEnterVideo) {
+      const ytId = extraerYoutubeId(item.videoUrl);
+      videoBgEl.innerHTML = ytId
+        ? `
+          <iframe
+            src="https://www.youtube.com/embed/${escaparTexto(ytId)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${escaparTexto(ytId)}&playsinline=1&rel=0&modestbranding=1"
+            title="Video de fondo ${escaparTexto(item.titulo)}"
+            style="position:absolute;top:50%;left:50%;width:120vw;height:120vh;transform:translate(-50%,-50%);border:0;opacity:0.78;pointer-events:none;"
+            allow="autoplay; encrypted-media"
+          ></iframe>
+        `
+        : `
+          <video src="${escaparTexto(item.videoUrl)}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;opacity:0.78;"></video>
+        `;
+
+      btnEnterVideo.hidden = false;
+      btnEnterVideo.style.display = 'inline-flex';
+      btnEnterVideo.onclick = () => {
+        if (!videoFgEl) return;
+        videoFgEl.hidden = false;
+        videoFgEl.style.display = 'flex';
+        videoFgEl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:0.9rem 1.5rem;background:rgba(2,6,23,0.95);border-bottom:1px solid #1e293b;color:#fff;">
+            <span style="font-weight:800;font-size:0.95rem;">🎬 ${escaparTexto(item.titulo)} (Audio y controles activos)</span>
+            <button type="button" id="btn-close-fg-video" class="as-bib-back-mosaic-top" style="background:#dc2626;border-color:#ef4444;color:#fff;">
+              ✕ Salir del video y volver al libro
+            </button>
+          </div>
+          <div style="flex:1;position:relative;background:#000;">
+            ${
+              ytId
+                ? `<iframe
+                     src="https://www.youtube.com/embed/${escaparTexto(ytId)}?autoplay=1&mute=0&controls=1&rel=0"
+                     title="${escaparTexto(item.titulo)}"
+                     style="position:absolute;inset:0;width:100%;height:100%;border:0;"
+                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                     allowfullscreen
+                   ></iframe>`
+                : `<video src="${escaparTexto(item.videoUrl!)}" controls autoplay style="width:100%;height:100%;object-fit:contain;"></video>`
+            }
+          </div>
+        `;
+        videoFgEl.querySelector('#btn-close-fg-video')?.addEventListener('click', () => {
+          videoFgEl.hidden = true;
+          videoFgEl.style.display = 'none';
+          videoFgEl.innerHTML = '';
+        });
+      };
+    } else {
+      if (videoBgEl) videoBgEl.innerHTML = '';
+      if (btnEnterVideo) {
+        btnEnterVideo.hidden = true;
+        btnEnterVideo.style.display = 'none';
+      }
     }
 
     // Parte 2: Autor en letras pequeñas + Nombre del libro o proyecto
@@ -653,15 +765,103 @@ export function inicializarBiblioteca(mainEl: HTMLElement): () => void {
       `;
     }
 
-    // Parte 5 (Izquierda/Centro): Título del libro, imagen y cuerpo completo
-    if (readerTitle) readerTitle.textContent = item.titulo;
+    // Parte 5 (Izquierda/Centro): Al bajar con el scroll aparece directamente el Libro PDF en su Página 1 (sin títulos ni textos inventados)
+    if (readerTitle) {
+      readerTitle.style.display = 'none';
+    }
     if (readerImg) {
-      readerImg.src = item.imagenFondo;
-      readerImg.alt = item.titulo;
+      readerImg.style.display = 'none';
     }
-    if (readerBody) {
-      readerBody.innerHTML = sanitizarHtml(item.cuerpoLecturaHtml);
+    const readerFig = readerImg?.closest('figure') as HTMLElement | null;
+    if (readerFig) {
+      readerFig.style.display = 'none';
     }
+
+    // Resolver PDF real desde IndexedDB (por cualquier clave asociada o el PDF más reciente) o URL .pdf
+    let pdfUrlParaVisor = '';
+    let nombreDescarga = `${item.titulo}.pdf`;
+    const idbPdf = await obtenerCualquierPdfDeIdb([
+      item.archivoDescargaUrl,
+      item.slug,
+      `${item.slug}-doc`,
+      item.noticiaSlug || '',
+      `${item.noticiaSlug || ''}-doc`
+    ]);
+
+    if (idbPdf) {
+      pdfUrlParaVisor = idbPdf.blobUrl;
+      nombreDescarga = idbPdf.nombreArchivo;
+    } else if (
+      item.archivoDescargaUrl &&
+      (item.archivoDescargaUrl.startsWith('data:application/pdf') ||
+        item.archivoDescargaUrl.toLowerCase().endsWith('.pdf'))
+    ) {
+      pdfUrlParaVisor = item.archivoDescargaUrl;
+    }
+
+    const renderizarVisorPdfEnParte5 = (urlPdf: string, nombrePdf: string) => {
+      if (!readerBody) return;
+      if (downloadBtn && urlPdf) {
+        downloadBtn.href = urlPdf;
+        downloadBtn.setAttribute('download', nombrePdf);
+      }
+
+      if (urlPdf) {
+        readerBody.innerHTML = `
+          <div style="border:1px solid #cbd5e1;border-radius:16px;overflow:hidden;box-shadow:0 18px 45px rgba(15,39,56,0.14);background:#1e293b;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;background:#0f2738;color:#ffffff;padding:0.75rem 1.25rem;font-size:0.84rem;">
+              <span>📖 <strong>${escaparTexto(item.titulo)}</strong> · Lectura directa desde Página 1</span>
+              <div style="display:flex;align-items:center;gap:0.75rem;">
+                <label style="cursor:pointer;color:#cbd5e1;font-size:0.76rem;text-decoration:underline;">
+                  Cambiar archivo PDF
+                  <input type="file" id="bib-inline-pdf-replace" accept=".pdf" style="display:none;" />
+                </label>
+                <a href="${escaparTexto(urlPdf)}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;font-weight:700;text-decoration:none;">
+                  Pantalla completa ↗
+                </a>
+              </div>
+            </div>
+            <iframe
+              src="${escaparTexto(urlPdf)}#page=1&view=FitH&toolbar=1&navpanes=0"
+              title="Libro PDF ${escaparTexto(item.titulo)}"
+              style="width:100%;height:1220px;border:0;display:block;background:#ffffff;"
+            ></iframe>
+          </div>
+        `;
+      } else {
+        readerBody.innerHTML = `
+          <div style="border:2px dashed #0284c7;border-radius:16px;padding:3rem 2rem;text-align:center;background:#f0f9ff;">
+            <div style="font-size:2.5rem;margin-bottom:0.75rem;">📖</div>
+            <h3 style="color:#0f2738;margin:0 0 0.5rem;">Abrir Página 1 de «${escaparTexto(item.titulo)}»</h3>
+            <p style="color:#475569;font-size:0.9rem;max-width:520px;margin:0 auto 1.25rem;">
+              Selecciona el archivo PDF de tu equipo una sola vez para guardarlo en la base de datos de alta capacidad (IndexedDB) y leerlo aquí mismo desde la Página 1 al hacer scroll.
+            </p>
+            <label class="as-btn as-btn--primary" style="cursor:pointer;display:inline-flex;align-items:center;gap:0.5rem;">
+              📄 Seleccionar PDF y abrir Página 1 ahora
+              <input type="file" id="bib-inline-pdf-replace" accept=".pdf" style="display:none;" />
+            </label>
+          </div>
+        `;
+      }
+
+      readerBody.querySelector('#bib-inline-pdf-replace')?.addEventListener('change', (ev) => {
+        const file = (ev.target as HTMLInputElement).files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const dataUrl = String(reader.result);
+          await guardarPdfEnIdb(item.slug, dataUrl, file.name);
+          if (item.noticiaSlug) {
+            await guardarPdfEnIdb(`${item.noticiaSlug}-doc`, dataUrl, file.name);
+          }
+          const blobUrl = URL.createObjectURL(file);
+          renderizarVisorPdfEnParte5(blobUrl, file.name);
+        };
+        reader.readAsDataURL(file);
+      });
+    };
+
+    renderizarVisorPdfEnParte5(pdfUrlParaVisor, nombreDescarga);
 
     // Parte 5 (Derecha acompañando al lector): Autor, Fecha, Nombre del libro, Institución, País y Descargarlo
     const fechaFormateada = Number.isNaN(Date.parse(item.fechaLegible))
@@ -690,8 +890,8 @@ export function inicializarBiblioteca(mainEl: HTMLElement): () => void {
       sideCategory.textContent = `📚 ${item.tipoEtiqueta}`;
     }
     if (downloadBtn) {
-      downloadBtn.href = item.archivoDescargaUrl;
-      downloadBtn.setAttribute('download', `${item.slug}.pdf`);
+      downloadBtn.href = pdfUrlParaVisor || item.archivoDescargaUrl;
+      downloadBtn.setAttribute('download', nombreDescarga);
     }
 
     if (viewportSection) viewportSection.hidden = true;

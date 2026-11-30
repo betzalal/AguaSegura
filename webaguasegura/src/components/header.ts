@@ -116,6 +116,7 @@ export function montarHeader(
               <span class="as-user-dropdown__role">${escaparTexto(ETIQUETAS_ROL[usuario.rol])}</span>
             </div>
             <a href="/cuenta.html" class="as-user-dropdown__item">👤 Mi cuenta</a>
+            <a href="/post-editor.html" class="as-user-dropdown__item" style="font-weight:700;color:var(--color-azul-profundo);">✍️ Crear publicación (Editor)</a>
             ${
               puedeAccederAlPanel(usuario)
                 ? `<a href="/panel.html" class="as-user-dropdown__item">🎛️ Mi panel (${escaparTexto(usuario.paisesAsignados.join(', ') || 'Global')})</a>`

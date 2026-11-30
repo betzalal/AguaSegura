@@ -173,6 +173,16 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/post-editor',
+    name: 'post-editor',
+    component: () => import('../views/PostEditorView.vue'),
+    meta: {
+      title: 'Post Editor Universal · Crear Noticia, Proyecto, Política o Alerta | Agua Segura',
+      activeNav: '',
+      showSubscribeBand: false
+    }
+  },
+  {
     path: '/contacto',
     name: 'contacto',
     component: () => import('../views/ContactoView.vue'),
@@ -283,6 +293,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/ingresar.html', redirect: (to) => ({ path: '/ingresar', query: to.query, hash: to.hash }) },
   { path: '/cuenta.html', redirect: (to) => ({ path: '/cuenta', query: to.query, hash: to.hash }) },
   { path: '/panel.html', redirect: (to) => ({ path: '/panel', query: to.query, hash: to.hash }) },
+  { path: '/post-editor.html', redirect: (to) => ({ path: '/post-editor', query: to.query, hash: to.hash }) },
   { path: '/contacto.html', redirect: (to) => ({ path: '/contacto', query: to.query, hash: to.hash }) },
   { path: '/faq.html', redirect: (to) => ({ path: '/faq', query: to.query, hash: to.hash }) },
   { path: '/ia-aprobacion.html', redirect: (to) => ({ path: '/ia-aprobacion', query: to.query, hash: to.hash }) },

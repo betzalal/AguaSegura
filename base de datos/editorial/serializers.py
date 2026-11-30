@@ -338,11 +338,6 @@ class DocumentoBibliotecaSerializer(serializers.ModelSerializer):
         fields = (
             'id',
             'codigo',
-            'tipo_noticia',
-            'severidad_alerta',
-            'nombre_lugar',
-            'latitud',
-            'longitud',
             'titulo',
             'slug',
             'descripcion',
@@ -389,11 +384,6 @@ class DocumentoBibliotecaCreateSerializer(serializers.ModelSerializer):
         fields = (
             'id',
             'codigo',
-            'tipo_noticia',
-            'severidad_alerta',
-            'nombre_lugar',
-            'latitud',
-            'longitud',
             'titulo',
             'slug',
             'descripcion',

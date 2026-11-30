@@ -166,6 +166,8 @@ export interface Noticia {
   destacado: boolean;
   publicadoEn: string;
   estadoPublicacion: EstadoPublicacion;
+  videoUrl?: string;
+  fuentes?: FuenteReferencia[];
 }
 
 export interface ComentarioNoticia {

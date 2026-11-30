@@ -27,6 +27,7 @@ import {
   puedeAccederAlPanel,
   puedePublicarDirecto,
   puedeGestionarUsuariosYRoles,
+  puedeEditarContenido,
   ETIQUETAS_ROL
 } from '../core/roles';
 import {
@@ -123,6 +124,7 @@ export function inicializarPanel(mainEl: HTMLElement): void {
               </p>
             </div>
             <div style="display:flex;gap:0.5rem;">
+              <a href="/post-editor.html" class="as-btn as-btn--primary as-btn--sm">✍️ Post Editor Universal</a>
               <a href="/mapa.html" class="as-btn as-btn--ghost-light as-btn--sm">🗺️ Ver Mapa Público</a>
               <a href="/cuenta.html" class="as-btn as-btn--ghost-light as-btn--sm">👤 Mi Cuenta</a>
             </div>
@@ -435,11 +437,19 @@ export function inicializarPanel(mainEl: HTMLElement): void {
                   <h4 style="margin-top:0.35rem;">${escaparTexto(p.titulo)} (${escaparTexto(p.paisIso)})</h4>
                   <p style="font-size:0.86rem;color:var(--color-texto-secundario);">${escaparTexto(p.resumen)}</p>
                 </div>
-                ${
-                  puedePublicarDirecto(usuario)
-                    ? `<button type="button" class="as-btn as-btn--primary as-btn--sm" data-approve-type="proyecto" data-approve-id="${p.id}">✅ Aprobar y publicar</button>`
-                    : `<span style="font-size:0.82rem;color:var(--color-texto-secundario);">Esperando aprobación de un Editor</span>`
-                }
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;">
+                  ${
+                    puedeEditarContenido(usuario, p.creadoPor)
+                      ? `<a href="/post-editor?edit=${encodeURIComponent(p.slug)}" class="as-btn as-btn--secondary as-btn--sm">✏️ Editar en Post Editor</a>`
+                      : ''
+                  }
+                  <a href="/noticia/${encodeURIComponent(p.slug)}" class="as-btn as-btn--secondary as-btn--sm">
+                    👁️ Ver noticia
+                  </a>
+                  <button type="button" class="as-btn as-btn--primary as-btn--sm" data-approve-type="proyecto" data-approve-id="${p.id}">
+                    ✅ Aprobar y publicar
+                  </button>
+                </div>
               </div>
             `
               )
@@ -453,11 +463,19 @@ export function inicializarPanel(mainEl: HTMLElement): void {
                   <h4 style="margin-top:0.35rem;">${escaparTexto(p.titulo)} (${escaparTexto(p.paisIso)})</h4>
                   <p style="font-size:0.86rem;color:var(--color-texto-secundario);">${escaparTexto(p.resumen)}</p>
                 </div>
-                ${
-                  puedePublicarDirecto(usuario)
-                    ? `<button type="button" class="as-btn as-btn--primary as-btn--sm" data-approve-type="politica" data-approve-id="${p.id}">✅ Aprobar y publicar</button>`
-                    : `<span style="font-size:0.82rem;color:var(--color-texto-secundario);">Esperando aprobación de un Editor</span>`
-                }
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;">
+                  ${
+                    puedeEditarContenido(usuario, p.creadoPor)
+                      ? `<a href="/post-editor?edit=${encodeURIComponent(p.slug)}" class="as-btn as-btn--secondary as-btn--sm">✏️ Editar en Post Editor</a>`
+                      : ''
+                  }
+                  <a href="/noticia/${encodeURIComponent(p.slug)}" class="as-btn as-btn--secondary as-btn--sm">
+                    👁️ Ver noticia
+                  </a>
+                  <button type="button" class="as-btn as-btn--primary as-btn--sm" data-approve-type="politica" data-approve-id="${p.id}">
+                    ✅ Aprobar y publicar
+                  </button>
+                </div>
               </div>
             `
               )

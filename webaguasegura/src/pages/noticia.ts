@@ -25,9 +25,13 @@ import {
   agregarComentarioNoticia,
   toggleNoticiaGuardada,
   esNoticiaGuardada,
-  obtenerPaises
+  obtenerPaises,
+  obtenerBiblioteca,
+  crearDocumentoBiblioteca
 } from '../core/db';
 import { obtenerUsuarioActual } from '../core/auth';
+import { puedeEditarContenido } from '../core/roles';
+import { obtenerPdfBlobUrlDeIdb } from '../core/idb-storage';
 import { escaparTexto, sanitizarHtml, sanitizarUrlSegura } from '../core/firebase';
 import { ComentarioNoticia, Noticia } from '../core/tipos';
 import {
@@ -171,9 +175,48 @@ function renderItemComentarioApi(com: ComentarioListDjango): string {
   `;
 }
 
+function construirVideoDesdeUrlLocal(urlRaw?: string, tituloNoticia?: string): VideoNoticiaDjango | undefined {
+  if (!urlRaw || !urlRaw.trim()) return undefined;
+  const url = urlRaw.trim();
+  const ytMatch = url.match(/(?:v=|\/|youtu\.be\/|embed\/|shorts\/)([0-9A-Za-z_-]{11})/);
+  const vimeoMatch = url.match(/vimeo\.com\/([0-9]+)/);
+  let embedUrl = '';
+  if (ytMatch && ytMatch[1]) {
+    embedUrl = `https://www.youtube.com/embed/${ytMatch[1]}`;
+  } else if (vimeoMatch && vimeoMatch[1]) {
+    embedUrl = `https://player.vimeo.com/video/${vimeoMatch[1]}`;
+  }
+  return {
+    id: 0,
+    titulo: `Video: ${tituloNoticia || 'Registro audiovisual'}`,
+    tipo: ytMatch ? 'youtube' : vimeoMatch ? 'vimeo' : 'enlace_externo',
+    tipo_display: 'Video',
+    url_video: url,
+    archivo_url: null,
+    video_url_final: url,
+    embed_url: embedUrl,
+    youtube_id: ytMatch ? ytMatch[1] : '',
+    thumbnail_url: ytMatch ? `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg` : '',
+    duracion_segundos: 0,
+    duracion_legible: '',
+    es_principal: true,
+    fecha_creacion: new Date().toISOString()
+  };
+}
+
 function renderVideoNoticia(video: VideoNoticiaDjango): string {
   const embedUrl = video.embed_url ? sanitizarUrlSegura(video.embed_url) : '';
   const rawUrl = resolveMediaUrl(video.video_url_final || video.archivo_url || video.url_video);
+  const linkSeguro = sanitizarUrlSegura(video.url_video || rawUrl);
+  const linkDirectoHtml =
+    linkSeguro && linkSeguro !== '#'
+      ? `<div style="margin-top:0.6rem;display:flex;justify-content:flex-end;">
+           <a href="${linkSeguro}" target="_blank" rel="noopener noreferrer" class="as-btn as-btn--secondary as-btn--sm" style="font-size:0.78rem;">
+             🎬 Abrir enlace directo al video ↗
+           </a>
+         </div>`
+      : '';
+
   if (embedUrl && embedUrl !== '#') {
     return `
       <div class="as-editorial-video-box" style="margin:1.75rem 0;">
@@ -187,6 +230,7 @@ function renderVideoNoticia(video: VideoNoticiaDjango): string {
             allowfullscreen
           ></iframe>
         </div>
+        ${linkDirectoHtml}
       </div>
     `;
   }
@@ -194,9 +238,14 @@ function renderVideoNoticia(video: VideoNoticiaDjango): string {
     return `
       <div class="as-editorial-video-box" style="margin:1.75rem 0;">
         <h3 class="as-editorial-subtitle">🎬 ${escaparTexto(video.titulo || 'Video documental')}</h3>
-        <video controls style="width:100%;border-radius:12px;background:#07192b;" poster="${escaparTexto(video.thumbnail_url || '')}">
-          <source src="${escaparTexto(rawUrl)}" />
-        </video>
+        ${
+          /\.(mp4|webm|ogg)(\?|$)/i.test(rawUrl)
+            ? `<video controls style="width:100%;border-radius:12px;background:#07192b;" poster="${escaparTexto(video.thumbnail_url || '')}">
+                 <source src="${escaparTexto(rawUrl)}" />
+               </video>`
+            : ''
+        }
+        ${linkDirectoHtml}
       </div>
     `;
   }
@@ -315,12 +364,11 @@ export async function inicializarDetalleNoticia(mainEl: HTMLElement, slugParam?:
   const ideas = obtenerIdeas();
   const ideaObj = ideas.find((i) => i.id === noticia.ideaId);
   const usuarioActual = obtenerUsuarioActual();
-
-  const institucionResponsable =
-    detalleApi?.nombre_fuente ||
-    pryRef?.entidadResponsable ||
-    polRef?.organismo ||
-    'Observatorio Regional Agua Segura';
+  const puedeEditarEstaNoticia = puedeEditarContenido(
+    usuarioActual,
+    pryRef?.creadoPor || polRef?.creadoPor || noticia.autorUid,
+    noticia.autorNombre
+  );
 
   const codigoIniciativa = pryRef?.codigo || polRef?.codigo || noticia.codigo;
   const lugarIniciativa =
@@ -329,6 +377,85 @@ export async function inicializarDetalleNoticia(mainEl: HTMLElement, slugParam?:
     polRef?.ubicacion.lugar ||
     paisObj?.nombre ||
     noticia.paisIso;
+
+  const institucionResponsable =
+    detalleApi?.nombre_fuente ||
+    pryRef?.entidadResponsable ||
+    polRef?.organismo ||
+    'Observatorio Regional Agua Segura';
+
+  // Si la portada quedó con un SVG mock pero el cuerpo tiene una imagen subida, usarla de portada
+  if (noticia.portada.startsWith('/mock/')) {
+    const matchPrimeraImg = noticia.cuerpo.match(/<img[^>]+src=["']([^"']+)["']/i);
+    if (matchPrimeraImg && matchPrimeraImg[1]) {
+      noticia.portada = matchPrimeraImg[1];
+    }
+  }
+
+  const fuentes =
+    noticia.fuentes && noticia.fuentes.length > 0
+      ? noticia.fuentes
+      : detalleApi?.url_fuente
+        ? [{ titulo: detalleApi.nombre_fuente || 'Fuente oficial', url: detalleApi.url_fuente }]
+        : pryRef?.fuentes || polRef?.fuentes || [];
+
+  const docsBiblioteca = obtenerBiblioteca();
+  let libroRelacionado = docsBiblioteca.find(
+    (d) =>
+      d.slug === noticia.slug ||
+      d.slug === `${noticia.slug}-doc` ||
+      d.etiquetas?.includes(noticia.slug) ||
+      d.etiquetas?.includes(codigoIniciativa) ||
+      d.relacionados?.some((r) => r.slug === noticia.slug || r.id === codigoIniciativa) ||
+      d.titulo.toLowerCase() === noticia.titulo.toLowerCase() ||
+      d.cuerpoLibro === noticia.cuerpo
+  );
+
+  // Si la noticia fue creada desde el editor y su libro aún no estaba en Biblioteca, lo registramos automáticamente
+  if (!libroRelacionado && usuarioActual) {
+    libroRelacionado = crearDocumentoBiblioteca(
+      {
+        titulo: noticia.titulo,
+        tipo: noticia.tipo === 'politica' ? 'ley' : 'informe',
+        paisIso: noticia.paisIso,
+        anio: 2026,
+        fechaExacta: noticia.publicadoEn.slice(0, 10),
+        tema: 'metodos',
+        resumen: noticia.bajada,
+        archivoUrl: `idb://pdf/${noticia.slug}-doc`,
+        fuente: institucionResponsable,
+        etiquetas: [noticia.paisIso, noticia.slug, codigoIniciativa],
+        relacionados: [
+          {
+            tipo: noticia.tipo === 'politica' ? 'politica' : 'proyecto',
+            id: codigoIniciativa,
+            titulo: noticia.titulo,
+            slug: noticia.slug
+          }
+        ],
+        imagenFondo: noticia.portada,
+        detallesRectangulos: [
+          {
+            etiqueta: `2026 · ${codigoIniciativa}`,
+            texto: noticia.bajada
+          }
+        ],
+        cuerpoLibro: noticia.cuerpo
+      },
+      usuarioActual
+    );
+  }
+
+  let urlDescargaPdfSidebar = libroRelacionado?.archivoUrl || '';
+  if (libroRelacionado) {
+    const idbRes =
+      (await obtenerPdfBlobUrlDeIdb(libroRelacionado.archivoUrl || '')) ||
+      (await obtenerPdfBlobUrlDeIdb(libroRelacionado.slug)) ||
+      (await obtenerPdfBlobUrlDeIdb(`${noticia.slug}-doc`));
+    if (idbRes) {
+      urlDescargaPdfSidebar = idbRes.blobUrl;
+    }
+  }
 
   const categoriaProyectoLabel = ideaObj
     ? `${ideaObj.icono} ${ideaObj.nombre}`
@@ -353,32 +480,24 @@ export async function inicializarDetalleNoticia(mainEl: HTMLElement, slugParam?:
     ? audioPrincipalObj.duracion_legible
     : `${minutosLectura + 2} min`;
 
-  // Video real de VideoNoticia (/api/videos/ o detalleApi.video_principal)
+  // Video real de VideoNoticia (/api/videos/, detalleApi.video_principal o noticia.videoUrl local)
   const videoPrincipalObj =
     videosApi?.find((v) => v.es_principal) ||
     videosApi?.[0] ||
     detalleApi?.video_principal ||
-    detalleApi?.videos?.[0];
-
-  const descripcionExtra =
-    pryRef?.descripcion ||
-    polRef?.descripcion ||
-    'Iniciativa documentada y verificada por el equipo editorial de Agua Segura con respaldo técnico y fuentes abiertas para su replicación en Sudamérica.';
+    detalleApi?.videos?.[0] ||
+    construirVideoDesdeUrlLocal(noticia.videoUrl, noticia.titulo);
 
   const galeriaApi = (detalleApi?.imagenes || [])
     .map((img) => resolveMediaUrl(img.archivo_url))
     .filter(Boolean);
-  const galeriaImagenes =
+  const galeriaImagenes = (
     galeriaApi.length > 0
       ? galeriaApi
       : pryRef && pryRef.galeria && pryRef.galeria.length > 0
         ? pryRef.galeria
-        : ['/mock/img-cuenca-1.svg', '/mock/img-riego-1.svg'];
-
-  const fuentes =
-    detalleApi?.url_fuente
-      ? [{ titulo: detalleApi.nombre_fuente || 'Fuente oficial', url: detalleApi.url_fuente }]
-      : pryRef?.fuentes || polRef?.fuentes || [];
+        : []
+  ).filter((imgUrl) => imgUrl && imgUrl !== noticia.portada && !noticia.cuerpo.includes(imgUrl));
 
   let comentariosLocal = obtenerComentariosNoticia(noticia.slug);
   let comentariosDjango: ComentarioListDjango[] | null = comentariosApi;
@@ -425,7 +544,6 @@ export async function inicializarDetalleNoticia(mainEl: HTMLElement, slugParam?:
 
             <div class="as-editorial-intro-paragraphs">
               <p>${escaparTexto(noticia.bajada)}</p>
-              ${!detalleApi ? `<p>${escaparTexto(descripcionExtra)}</p>` : ''}
             </div>
 
             <div class="as-editorial-actions-bar">
@@ -455,6 +573,20 @@ export async function inicializarDetalleNoticia(mainEl: HTMLElement, slugParam?:
                 </svg>
                 <span>${minutosLectura} min de lectura</span>
               </span>
+
+              ${
+                puedeEditarEstaNoticia
+                  ? `
+              <a
+                href="/post-editor?edit=${encodeURIComponent(noticia.slug)}"
+                class="as-editorial-action-btn"
+                style="text-decoration:none;color:var(--color-azul-profundo);font-weight:700;"
+              >
+                ✏️ Editar en Post Editor
+              </a>
+              `
+                  : ''
+              }
             </div>
 
             <figure class="as-editorial-hero-figure">
@@ -474,19 +606,27 @@ export async function inicializarDetalleNoticia(mainEl: HTMLElement, slugParam?:
               ${sanitizarHtml(noticia.cuerpo)}
             </div>
 
+            ${
+              galeriaImagenes.length > 0
+                ? `
             <div class="as-editorial-extra-media">
-              <h3 class="as-editorial-subtitle">Imágenes y documentación visual del registro</h3>
+              <h3 class="as-editorial-subtitle">Imágenes adicionales del registro</h3>
               <div class="as-editorial-gallery-grid">
-                <figure class="as-editorial-gallery-item">
-                  <img src="${escaparTexto(noticia.portada)}" alt="Vista principal ${escaparTexto(noticia.titulo)}" />
-                  <figcaption>Registro principal · ${escaparTexto(lugarIniciativa)}</figcaption>
-                </figure>
-                <figure class="as-editorial-gallery-item">
-                  <img src="${escaparTexto(galeriaImagenes[0] || '/mock/img-cuenca-1.svg')}" alt="Detalle territorial ${escaparTexto(codigoIniciativa)}" />
-                  <figcaption>Esquema técnico y monitoreo en ${escaparTexto(paisObj?.nombre || noticia.paisIso)}</figcaption>
-                </figure>
+                ${galeriaImagenes
+                  .map(
+                    (imgUrl) => `
+                  <figure class="as-editorial-gallery-item">
+                    <img src="${escaparTexto(imgUrl)}" alt="Detalle territorial ${escaparTexto(codigoIniciativa)}" />
+                    <figcaption>Documentación visual · ${escaparTexto(paisObj?.nombre || noticia.paisIso)}</figcaption>
+                  </figure>
+                `
+                  )
+                  .join('')}
               </div>
             </div>
+            `
+                : ''
+            }
 
             <div class="as-editorial-tech-box">
               <div class="as-editorial-tech-box__header">
@@ -659,6 +799,44 @@ export async function inicializarDetalleNoticia(mainEl: HTMLElement, slugParam?:
                   Categoría · ${noticia.tipo === 'politica' ? 'Marco Normativo' : 'Proyecto que abarca'} (${escaparTexto(codigoIniciativa)})
                 </div>
               </a>
+            </div>
+
+            <!-- Bloque del Libro / Expediente en la barra derecha sticky que sigue al lector -->
+            <div class="as-editorial-meta-block" style="background:var(--color-blanco-hueso);padding:0.95rem 1rem;border-radius:12px;border:1px solid var(--color-borde);margin-top:0.35rem;">
+              <div style="font-size:0.7rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--color-cian-proyectos);margin-bottom:0.25rem;">
+                📚 BIBLIOTECA DEL AGUA
+              </div>
+              <div class="as-editorial-meta-block__title" style="font-size:0.92rem;line-height:1.3;margin-bottom:0.3rem;">
+                ${escaparTexto(libroRelacionado ? libroRelacionado.titulo : noticia.titulo)}
+              </div>
+              <div class="as-editorial-meta-block__sub" style="margin-bottom:0.75rem;">
+                Libro / Expediente técnico completo
+              </div>
+              <div style="display:flex;flex-direction:column;gap:0.45rem;">
+                <a
+                  href="/biblioteca?libro=${encodeURIComponent(libroRelacionado ? libroRelacionado.slug : noticia.slug)}"
+                  class="as-btn as-btn--primary as-btn--sm"
+                  style="width:100%;justify-content:center;text-decoration:none;font-size:0.78rem;"
+                >
+                  📖 Abrir Libro en Biblioteca →
+                </a>
+                ${
+                  urlDescargaPdfSidebar
+                    ? `
+                <a
+                  href="${escaparTexto(urlDescargaPdfSidebar)}"
+                  download="${escaparTexto((libroRelacionado?.slug || noticia.slug || 'expediente') + '.pdf')}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="as-btn as-btn--secondary as-btn--sm"
+                  style="width:100%;justify-content:center;text-decoration:none;font-size:0.76rem;"
+                >
+                  ⬇️ Descargar PDF
+                </a>
+                `
+                    : ''
+                }
+              </div>
             </div>
           </aside>
         </div>

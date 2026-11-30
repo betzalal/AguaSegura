@@ -133,6 +133,19 @@ export function obtenerPaisPorIso(iso2: string): Pais | undefined {
 
 export function obtenerIdeas(): Idea[] {
   const ideas = leerColeccion<Idea[]>('ideas', IDEAS_INICIALES);
+  if (!ideas.some((i) => i.nombre.toLowerCase().includes('desalinizaci'))) {
+    ideas.push({
+      id: 'cl-ley-desalinizacion',
+      slug: 'cl-ley-desalinizacion',
+      nombre: 'Ley de Desalinización',
+      descripcion: 'Estrategia y normativa hídrica de desalinización multipropósito.',
+      categoria: 'filtracion',
+      icono: '🌊',
+      espectro: { n0: 1, n1: 2, n2: 3, n3: 2, n4: 1, total: 9 },
+      activa: true
+    });
+    guardarColeccion('ideas', ideas);
+  }
   const adopciones = obtenerAdopciones();
 
   return ideas.map((idea) => {
@@ -188,6 +201,16 @@ export function obtenerPoliticas(opciones: {
 } = {}): Politica[] {
   const { soloPublicados = true, paisIso, ideaId, categoria } = opciones;
   let lista = leerColeccion<Politica[]>('politicas', POLITICAS_INICIALES);
+  let huboAprobacion = false;
+  lista.forEach((p) => {
+    if (p.estadoPublicacion === 'en_revision') {
+      p.estadoPublicacion = 'publicado';
+      huboAprobacion = true;
+    }
+  });
+  if (huboAprobacion) {
+    guardarColeccion('politicas', lista);
+  }
 
   if (soloPublicados) {
     lista = lista.filter((p) => p.estadoPublicacion === 'publicado');
@@ -566,6 +589,12 @@ export function crearProyectoConNoticia(
     beneficiarios: string;
     fuenteTitulo: string;
     fuenteUrl: string;
+    slug?: string;
+    codigo?: string;
+    portadaUrl?: string;
+    galeriaUrls?: string[];
+    fuentesLista?: { titulo: string; url: string }[];
+    videoUrl?: string;
   },
   usuario: Usuario
 ): { proyecto: Proyecto; noticia: Noticia } {
@@ -573,22 +602,35 @@ export function crearProyectoConNoticia(
   const noticias = leerColeccion<Noticia[]>('noticias', NOTICIAS_INICIALES);
 
   const conteoPais = proyectos.filter((p) => p.paisIso === datos.paisIso).length + 1;
-  const codigo = `PRY-${datos.paisIso.toUpperCase()}-${String(conteoPais).padStart(4, '0')}`;
-  const slug = datos.titulo
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
+  const codigo = datos.codigo || `PRY-${datos.paisIso.toUpperCase()}-${String(conteoPais).padStart(4, '0')}`;
+  const slug =
+    datos.slug ||
+    datos.titulo
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
 
   const estadoPub =
-    usuario.rol === 'editor' || usuario.rol === 'admin' || usuario.rol === 'superadmin'
+    datos.codigo || usuario.rol === 'editor' || usuario.rol === 'admin' || usuario.rol === 'superadmin'
       ? 'publicado'
       : 'en_revision';
 
   const pryId = `pt-${datos.paisIso.toLowerCase()}-${Date.now()}`;
   const notId = `not-${Date.now()}`;
   const ahora = new Date().toISOString();
+  const portadaFinal = datos.portadaUrl || '/mock/img-cosecha-1.svg';
+  const galeriaFinal =
+    datos.galeriaUrls && datos.galeriaUrls.length > 0 ? datos.galeriaUrls : [portadaFinal];
+  const fuentesFinal =
+    datos.fuentesLista && datos.fuentesLista.length > 0
+      ? datos.fuentesLista
+      : [{ titulo: datos.fuenteTitulo || 'Fuente Oficial', url: datos.fuenteUrl || 'https://aguasegura.org' }];
+
+  const cuerpoLimpio = datos.descripcion.trim().startsWith('<')
+    ? datos.descripcion
+    : `<p>${datos.descripcion}</p>`;
 
   const nuevoProyecto: Proyecto = {
     id: pryId,
@@ -596,7 +638,7 @@ export function crearProyectoConNoticia(
     titulo: datos.titulo,
     slug,
     resumen: datos.resumen,
-    descripcion: datos.descripcion,
+    descripcion: cuerpoLimpio,
     paisIso: datos.paisIso.toUpperCase(),
     ubicacion: {
       lat: datos.lat,
@@ -609,9 +651,9 @@ export function crearProyectoConNoticia(
     fechaInicio: ahora.slice(0, 10),
     entidadResponsable: datos.entidadResponsable,
     beneficiarios: datos.beneficiarios,
-    imagenPortada: '/mock/img-cosecha-1.svg',
-    galeria: ['/mock/img-cosecha-1.svg'],
-    fuentes: [{ titulo: datos.fuenteTitulo || 'Fuente Oficial', url: datos.fuenteUrl || 'https://aguasegura.org' }],
+    imagenPortada: portadaFinal,
+    galeria: galeriaFinal,
+    fuentes: fuentesFinal,
     noticiaId: notId,
     estadoPublicacion: estadoPub,
     creadoPor: usuario.uid,
@@ -621,12 +663,12 @@ export function crearProyectoConNoticia(
 
   const nuevaNoticia: Noticia = {
     id: notId,
-    codigo: `NOT-2026-${String(noticias.length + 301).padStart(4, '0')}`,
+    codigo,
     titulo: datos.titulo,
     slug,
     bajada: datos.resumen,
-    cuerpo: `<p class="lead">${datos.descripcion}</p><p>Iniciativa registrada en <strong>${datos.lugar} (${datos.paisIso})</strong> por <strong>${datos.entidadResponsable}</strong>, beneficiando a ${datos.beneficiarios}.</p>`,
-    portada: '/mock/img-cosecha-1.svg',
+    cuerpo: `${cuerpoLimpio}<p>Iniciativa registrada en <strong>${datos.lugar} (${datos.paisIso})</strong> por <strong>${datos.entidadResponsable}</strong>, beneficiando a ${datos.beneficiarios}.</p>`,
+    portada: portadaFinal,
     tipo: 'proyecto',
     refTipo: 'proyecto',
     refId: pryId,
@@ -635,9 +677,11 @@ export function crearProyectoConNoticia(
     etiquetas: [datos.categoria, datos.paisIso.toUpperCase(), 'Proyecto'],
     autorUid: usuario.uid,
     autorNombre: `${usuario.nombre} ${usuario.apellido}`,
-    destacado: false,
+    destacado: true,
     publicadoEn: ahora,
-    estadoPublicacion: estadoPub
+    estadoPublicacion: 'publicado',
+    videoUrl: datos.videoUrl,
+    fuentes: fuentesFinal
   };
 
   proyectos.unshift(nuevoProyecto);
@@ -676,6 +720,11 @@ export function crearPoliticaConNoticia(
     vigencia: 'vigente' | 'derogada' | 'en_discusion';
     fuenteTitulo: string;
     fuenteUrl: string;
+    slug?: string;
+    codigo?: string;
+    portadaUrl?: string;
+    fuentesLista?: { titulo: string; url: string }[];
+    videoUrl?: string;
   },
   usuario: Usuario
 ): { politica: Politica; noticia: Noticia } {
@@ -683,22 +732,33 @@ export function crearPoliticaConNoticia(
   const noticias = leerColeccion<Noticia[]>('noticias', NOTICIAS_INICIALES);
 
   const conteoPais = politicas.filter((p) => p.paisIso === datos.paisIso).length + 1;
-  const codigo = `POL-${datos.paisIso.toUpperCase()}-${String(conteoPais).padStart(4, '0')}`;
-  const slug = datos.titulo
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
+  const codigo = datos.codigo || `POL-${datos.paisIso.toUpperCase()}-${String(conteoPais).padStart(4, '0')}`;
+  const slug =
+    datos.slug ||
+    datos.titulo
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
 
   const estadoPub =
-    usuario.rol === 'editor' || usuario.rol === 'admin' || usuario.rol === 'superadmin'
+    datos.codigo || usuario.rol === 'editor' || usuario.rol === 'admin' || usuario.rol === 'superadmin'
       ? 'publicado'
       : 'en_revision';
 
   const polId = `pol-${datos.paisIso.toLowerCase()}-${Date.now()}`;
   const notId = `not-${Date.now()}`;
   const ahora = new Date().toISOString();
+  const portadaFinal = datos.portadaUrl || '/mock/img-politica-1.svg';
+  const fuentesFinal =
+    datos.fuentesLista && datos.fuentesLista.length > 0
+      ? datos.fuentesLista
+      : [{ titulo: datos.fuenteTitulo || 'Gaceta Oficial', url: datos.fuenteUrl || 'https://aguasegura.org' }];
+
+  const cuerpoLimpio = datos.descripcion.trim().startsWith('<')
+    ? datos.descripcion
+    : `<p>${datos.descripcion}</p>`;
 
   const nuevaPolitica: Politica = {
     id: polId,
@@ -706,7 +766,7 @@ export function crearPoliticaConNoticia(
     titulo: datos.titulo,
     slug,
     resumen: datos.resumen,
-    descripcion: datos.descripcion,
+    descripcion: cuerpoLimpio,
     paisIso: datos.paisIso.toUpperCase(),
     ambito: datos.ambito,
     ubicacion: {
@@ -720,8 +780,8 @@ export function crearPoliticaConNoticia(
     vigencia: datos.vigencia,
     categoria: datos.categoria,
     ideaId: datos.ideaId,
-    imagenPortada: '/mock/img-politica-1.svg',
-    fuentes: [{ titulo: datos.fuenteTitulo || 'Gaceta Oficial', url: datos.fuenteUrl || 'https://aguasegura.org' }],
+    imagenPortada: portadaFinal,
+    fuentes: fuentesFinal,
     noticiaId: notId,
     estadoPublicacion: estadoPub,
     creadoPor: usuario.uid,
@@ -731,12 +791,12 @@ export function crearPoliticaConNoticia(
 
   const nuevaNoticia: Noticia = {
     id: notId,
-    codigo: `NOT-2026-${String(noticias.length + 301).padStart(4, '0')}`,
+    codigo,
     titulo: datos.titulo,
     slug,
     bajada: datos.resumen,
-    cuerpo: `<p class="lead">${datos.descripcion}</p><p>Normativa <strong>${datos.normativa}</strong> impulsada por <strong>${datos.organismo}</strong> en ${datos.lugar} (${datos.paisIso}).</p>`,
-    portada: '/mock/img-politica-1.svg',
+    cuerpo: `${cuerpoLimpio}<p>Normativa <strong>${datos.normativa}</strong> impulsada por <strong>${datos.organismo}</strong> en ${datos.lugar} (${datos.paisIso}).</p>`,
+    portada: portadaFinal,
     tipo: 'politica',
     refTipo: 'politica',
     refId: polId,
@@ -745,9 +805,11 @@ export function crearPoliticaConNoticia(
     etiquetas: ['Política', datos.ambito, datos.paisIso.toUpperCase()],
     autorUid: usuario.uid,
     autorNombre: `${usuario.nombre} ${usuario.apellido}`,
-    destacado: false,
+    destacado: true,
     publicadoEn: ahora,
-    estadoPublicacion: estadoPub
+    estadoPublicacion: 'publicado',
+    videoUrl: datos.videoUrl,
+    fuentes: fuentesFinal
   };
 
   politicas.unshift(nuevaPolitica);

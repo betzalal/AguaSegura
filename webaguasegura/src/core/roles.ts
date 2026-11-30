@@ -54,3 +54,16 @@ export function puedeGestionarUsuariosYRoles(usuario: Usuario | null): boolean {
   return tieneRolMinimo(usuario, 'admin');
 }
 
+export function puedeEditarContenido(
+  usuario: Usuario | null,
+  creadorUid?: string,
+  creadorNombre?: string
+): boolean {
+  if (!usuario) return false;
+  if (tieneRolMinimo(usuario, 'editor')) return true;
+  if (creadorUid && usuario.uid === creadorUid) return true;
+  const nombreCompleto = `${usuario.nombre} ${usuario.apellido}`.trim().toLowerCase();
+  if (creadorNombre && creadorNombre.trim().toLowerCase() === nombreCompleto) return true;
+  return false;
+}
+
