@@ -116,6 +116,7 @@ export interface ItemBibliotecaUnificado {
   slug: string;
   noticiaSlug?: string;
   videoUrl?: string;
+  fuenteWebUrl?: string;
   origen: 'libro' | 'proyecto';
   tipoEtiqueta: string;
   titulo: string;
@@ -217,12 +218,28 @@ function construirCatalogoLibrosYProyectos(): ItemBibliotecaUnificado[] {
     const tituloLimpio = d.titulo.replace(/\.pdf$/i, '');
     const cuerpoHtml = d.cuerpoLibro || notRel?.cuerpo || `<p class="lead">${escaparTexto(d.resumen)}</p>`;
 
+    // Asegurar que el archivo de descarga sea SIEMPRE un archivo PDF y no un enlace HTML externo
+    const esPdfValido =
+      d.archivoUrl &&
+      (d.archivoUrl.startsWith('data:application/pdf') ||
+        d.archivoUrl.startsWith('blob:') ||
+        d.archivoUrl.startsWith('idb://') ||
+        d.archivoUrl.toLowerCase().endsWith('.pdf') ||
+        d.archivoUrl.includes('/mock/'));
+
+    const archivoDescarga = (esPdfValido && d.archivoUrl) ? d.archivoUrl : '/mock/estudio-demo.pdf';
+    const fuenteWeb =
+      !esPdfValido && d.archivoUrl && d.archivoUrl.startsWith('http')
+        ? d.archivoUrl
+        : notRel?.fuentes?.[0]?.url;
+
     return {
       id: d.id,
       codigoNumero: numStr,
       slug: d.slug,
       noticiaSlug: notRel?.slug,
       videoUrl: notRel?.videoUrl,
+      fuenteWebUrl: fuenteWeb,
       origen: 'libro',
       tipoEtiqueta:
         d.tipo === 'ley'
@@ -240,7 +257,7 @@ function construirCatalogoLibrosYProyectos(): ItemBibliotecaUnificado[] {
       imagenFondo: primeraImagenNoticia || '/mock/img-cuenca-1.svg',
       detallesRectangulos: detalles,
       cuerpoLecturaHtml: cuerpoHtml,
-      archivoDescargaUrl: d.archivoUrl || '/mock/estudio-demo.pdf'
+      archivoDescargaUrl: archivoDescarga
     };
   });
 
@@ -507,6 +524,15 @@ export function inicializarBiblioteca(mainEl: HTMLElement): () => void {
               >
                 <span>📥</span>
                 <span>Descargarlo</span>
+              </a>
+              <a
+                id="btn-web-source-book"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="as-bib-sidebar-source-btn"
+                style="display:none;margin-top:0.65rem;font-size:0.76rem;color:#0284c7;text-decoration:underline;text-align:center;word-break:break-all;"
+              >
+                🌐 Ver fuente oficial web ↗
               </a>
             </div>
           </aside>
@@ -795,9 +821,12 @@ export function inicializarBiblioteca(mainEl: HTMLElement): () => void {
     } else if (
       item.archivoDescargaUrl &&
       (item.archivoDescargaUrl.startsWith('data:application/pdf') ||
+        item.archivoDescargaUrl.startsWith('blob:') ||
         item.archivoDescargaUrl.toLowerCase().endsWith('.pdf'))
     ) {
       pdfUrlParaVisor = item.archivoDescargaUrl;
+    } else {
+      pdfUrlParaVisor = '/mock/estudio-demo.pdf';
     }
 
     let instanciaLectorPdf: { destruir: () => void } | null = null;
@@ -823,9 +852,9 @@ export function inicializarBiblioteca(mainEl: HTMLElement): () => void {
           const reader = new FileReader();
           reader.onload = async () => {
             const dataUrl = String(reader.result);
-            await guardarPdfEnIdb(item.slug, dataUrl, file.name);
+            await guardarPdfEnIdb([item.slug, `${item.slug}-doc`], dataUrl, file.name);
             if (item.noticiaSlug) {
-              await guardarPdfEnIdb(`${item.noticiaSlug}-doc`, dataUrl, file.name);
+              await guardarPdfEnIdb([item.noticiaSlug, `${item.noticiaSlug}-doc`], dataUrl, file.name);
             }
             const blobUrl = URL.createObjectURL(file);
             renderizarVisorPdfEnParte5(blobUrl, file.name);
@@ -864,8 +893,18 @@ export function inicializarBiblioteca(mainEl: HTMLElement): () => void {
       sideCategory.textContent = `📚 ${item.tipoEtiqueta}`;
     }
     if (downloadBtn) {
-      downloadBtn.href = pdfUrlParaVisor || item.archivoDescargaUrl;
+      downloadBtn.href = pdfUrlParaVisor;
       downloadBtn.setAttribute('download', nombreDescarga);
+    }
+
+    const webSourceBtn = document.getElementById('btn-web-source-book') as HTMLAnchorElement | null;
+    if (webSourceBtn) {
+      if (item.fuenteWebUrl) {
+        webSourceBtn.href = item.fuenteWebUrl;
+        webSourceBtn.style.display = 'block';
+      } else {
+        webSourceBtn.style.display = 'none';
+      }
     }
 
     if (viewportSection) viewportSection.hidden = true;

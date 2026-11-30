@@ -38,7 +38,6 @@ export async function montarLectorPdfMinimalista(
   let pdfDoc: pdfjsLib.PDFDocumentProxy | null = null;
   let zoomActual = 1.35;
   let paginaActual = 1;
-  let sidebarAbierto = true;
   let observer: IntersectionObserver | null = null;
 
   // Estado del buscador de palabras
@@ -80,36 +79,9 @@ export async function montarLectorPdfMinimalista(
 
   contenedor.innerHTML = `
     <div class="as-pdf-reader" id="as-pdf-reader-root">
-      <!-- 1. Cuadro simpático a la izquierda (Drawer de navegación de páginas) -->
-      <aside class="as-pdf-sidebar" id="pdf-sidebar">
-        <div class="as-pdf-sidebar__header">
-          <span class="as-pdf-sidebar__title">📑 Páginas (${totalPaginas})</span>
-          <button type="button" class="as-pdf-sidebar__close" id="pdf-sidebar-close" title="Ocultar cuadro">✕</button>
-        </div>
-        <div class="as-pdf-sidebar__list" id="pdf-sidebar-pages-list">
-          ${Array.from({ length: totalPaginas }, (_, i) => i + 1)
-            .map(
-              (p) => `
-              <button type="button" class="as-pdf-sidebar__item ${p === 1 ? 'is-active' : ''}" data-nav-page="${p}">
-                <span>📄 Página ${p}</span>
-                <span style="font-size:0.72rem;opacity:0.8;">#${p}</span>
-              </button>
-            `
-            )
-            .join('')}
-        </div>
-      </aside>
-
-      <!-- 2. Barra de herramientas flotante / sticky -->
+      <!-- 1. Barra de herramientas flotante / sticky -->
       <div class="as-pdf-toolbar">
-        <!-- Grupo Izquierdo: Botón para abrir el cuadro simpático -->
-        <div class="as-pdf-toolbar__group">
-          <button type="button" class="as-pdf-toggle-sidebar-btn" id="pdf-toggle-sidebar-btn" title="Abrir cuadro de páginas">
-            📑 <span>Páginas (${totalPaginas})</span>
-          </button>
-        </div>
-
-        <!-- Grupo Centro: Buscador de palabras en el documento -->
+        <!-- Grupo Izquierdo: Buscador de palabras en el documento -->
         <div class="as-pdf-toolbar__group">
           <div class="as-pdf-search">
             <span style="font-size:0.8rem;">🔍</span>
@@ -117,7 +89,7 @@ export async function montarLectorPdfMinimalista(
               type="text"
               class="as-pdf-search__input"
               id="pdf-search-input"
-              placeholder="Buscar palabra..."
+              placeholder="Buscar en el documento..."
             />
             <span class="as-pdf-search__status" id="pdf-search-status"></span>
             <button type="button" class="as-pdf-search__btn" id="pdf-search-prev" title="Coincidencia anterior">◀</button>
@@ -144,7 +116,7 @@ export async function montarLectorPdfMinimalista(
         </div>
       </div>
 
-      <!-- 3. Contenedor de páginas de papel continuas -->
+      <!-- 2. Contenedor de páginas de papel continuas -->
       <div class="as-pdf-pages-feed" id="pdf-pages-feed">
         ${Array.from({ length: totalPaginas }, (_, i) => i + 1)
           .map(
@@ -211,9 +183,6 @@ export async function montarLectorPdfMinimalista(
   renderizarTodasLasPaginas();
 
   // Elementos UI
-  const sidebarEl = contenedor.querySelector('#pdf-sidebar') as HTMLElement;
-  const sidebarBtn = contenedor.querySelector('#pdf-toggle-sidebar-btn') as HTMLButtonElement;
-  const sidebarClose = contenedor.querySelector('#pdf-sidebar-close') as HTMLButtonElement;
   const pageIndicator = contenedor.querySelector('#pdf-page-indicator') as HTMLElement;
   const searchInput = contenedor.querySelector('#pdf-search-input') as HTMLInputElement;
   const searchStatus = contenedor.querySelector('#pdf-search-status') as HTMLElement;
@@ -221,26 +190,6 @@ export async function montarLectorPdfMinimalista(
   const searchNext = contenedor.querySelector('#pdf-search-next') as HTMLButtonElement;
   const zoomInBtn = contenedor.querySelector('#pdf-zoom-in') as HTMLButtonElement;
   const zoomOutBtn = contenedor.querySelector('#pdf-zoom-out') as HTMLButtonElement;
-
-  // Control del cuadro simpático de la izquierda
-  const toggleSidebar = (abrir?: boolean) => {
-    sidebarAbierto = abrir !== undefined ? abrir : !sidebarAbierto;
-    sidebarEl.classList.toggle('is-hidden', !sidebarAbierto);
-  };
-  sidebarBtn?.addEventListener('click', () => toggleSidebar());
-  sidebarClose?.addEventListener('click', () => toggleSidebar(false));
-
-  // Navegación desde el cuadro simpático
-  const itemsLista = contenedor.querySelectorAll<HTMLButtonElement>('[data-nav-page]');
-  itemsLista.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const p = Number(btn.getAttribute('data-nav-page'));
-      const targetWrap = document.getElementById(`pdf-page-wrap-${p}`);
-      if (targetWrap) {
-        targetWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    });
-  });
 
   // Zoom
   zoomInBtn?.addEventListener('click', () => {
@@ -267,10 +216,6 @@ export async function montarLectorPdfMinimalista(
             if (pageIndicator) {
               pageIndicator.textContent = `Página ${p} de ${totalPaginas}`;
             }
-            itemsLista.forEach((item) => {
-              const itemP = Number(item.getAttribute('data-nav-page'));
-              item.classList.toggle('is-active', itemP === p);
-            });
           }
         }
       });

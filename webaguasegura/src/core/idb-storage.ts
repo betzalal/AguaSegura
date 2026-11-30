@@ -30,19 +30,29 @@ function abrirIdb(): Promise<IDBDatabase> {
 }
 
 export async function guardarPdfEnIdb(
-  slug: string,
+  slugOrKeys: string | string[],
   dataUrl: string,
   nombreArchivo: string
 ): Promise<string> {
+  const keys = Array.isArray(slugOrKeys) ? slugOrKeys : [slugOrKeys];
+  const primaryKey = keys[0] || 'documento';
   try {
     const db = await abrirIdb();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_PDFS, 'readwrite');
-      tx.objectStore(STORE_PDFS).put({ dataUrl, nombreArchivo, fecha: Date.now() }, slug);
+      const store = tx.objectStore(STORE_PDFS);
+      const record = { dataUrl, nombreArchivo, fecha: Date.now() };
+      for (const k of keys) {
+        if (k && typeof k === 'string' && k.trim()) {
+          store.put(record, k.trim().toLowerCase());
+        }
+      }
+      // Guardar también como último PDF cargado para fallback inmediato
+      store.put(record, 'ultimo_pdf_cargado');
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
-    return `idb://pdf/${slug}`;
+    return `idb://pdf/${primaryKey}`;
   } catch {
     return dataUrl;
   }
@@ -52,7 +62,7 @@ export async function obtenerPdfBlobUrlDeIdb(
   slugOrRef: string
 ): Promise<{ blobUrl: string; dataUrl: string; nombreArchivo: string } | null> {
   try {
-    const key = slugOrRef.replace(/^idb:\/\/pdf\//, '').trim();
+    const key = slugOrRef.replace(/^idb:\/\/pdf\//, '').trim().toLowerCase();
     const db = await abrirIdb();
     const record = await new Promise<{ dataUrl: string; nombreArchivo: string } | undefined>(
       (resolve, reject) => {

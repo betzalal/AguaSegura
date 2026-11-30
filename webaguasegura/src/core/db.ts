@@ -887,8 +887,8 @@ export function obtenerBiblioteca(filtros: {
     const seedMatch = BIBLIOTECA_INICIAL.find((s) => s.id === doc.id || s.slug === doc.slug);
     if (!seedMatch) return doc;
     return {
-      ...doc,
-      ...seedMatch
+      ...seedMatch,
+      ...doc
     };
   });
 

@@ -549,11 +549,18 @@ export async function publicarDesdePostEditor(
 
     if (payload.subirABiblioteca || payload.pdfBase64 || payload.hitosPdf.length > 0) {
       const slugDocBase = `${slugLocalGenerado}-doc`;
-      // Guardar PDF grande (ej. 6.4 MB) en IndexedDB para NO desbordar los 5MB de localStorage
-      let refArchivoFinal = fuentesCompletas[0].url || '/mock/estudio-demo.pdf';
+      // Guardar PDF grande (ej. 6.4 MB - 50 MB+) en IndexedDB para NO desbordar los 5MB de localStorage
+      let refArchivoFinal = '/mock/estudio-demo.pdf';
       if (payload.pdfBase64) {
         refArchivoFinal = await guardarPdfEnIdb(
-          slugDocBase,
+          [
+            slugDocBase,
+            slugLocalGenerado,
+            payload.slug,
+            `${payload.slug}-doc`,
+            payload.codigo,
+            `${payload.codigo}-doc`
+          ],
           payload.pdfBase64,
           payload.pdfNombre || `${slugDocBase}.pdf`
         );
