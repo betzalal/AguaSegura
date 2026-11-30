@@ -101,10 +101,16 @@ IDEAS = [
 ]
 
 for idea in IDEAS:
-    Idea.objects.update_or_create(
-        slug=idea['slug'],
-        defaults=idea
-    )
+    found = Idea.objects.filter(nombre__iexact=idea['nombre']).first() or Idea.objects.filter(slug=idea['slug']).first()
+    if found:
+        found.slug = idea['slug']
+        found.nombre = idea['nombre']
+        found.descripcion_corta = idea['descripcion_corta']
+        found.icono = idea['icono']
+        found.activa = idea['activa']
+        found.save()
+    else:
+        Idea.objects.create(**idea)
 print(f"✅ {len(IDEAS)} Ideas matrices listas.")
 
 # 3. ESCALA DE PUNTAJE (-5 A +5)
@@ -147,9 +153,12 @@ CATEGORIAS = [
 ]
 
 for cat in CATEGORIAS:
-    Categoria.objects.update_or_create(
-        slug=cat['slug'],
-        defaults=cat
-    )
+    found = Categoria.objects.filter(slug=cat['slug']).first() or Categoria.objects.filter(prefijo_codigo=cat['prefijo_codigo']).first()
+    if found:
+        for k, v in cat.items():
+            setattr(found, k, v)
+        found.save()
+    else:
+        Categoria.objects.create(**cat)
 print("✅ Categorías hídricas oficiales listas.")
 print("\n🎉 BASE DE DATOS COMPLETAMENTE SEMBRADA Y LISTA PARA RECIBIR NOTICIAS E INICIATIVAS.")
