@@ -163,6 +163,16 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/admin',
+    name: 'admin',
+    component: () => import('../views/AdminMasterView.vue'),
+    meta: {
+      title: 'Consola de Administración Maestra | Agua Segura',
+      activeNav: '',
+      showSubscribeBand: false
+    }
+  },
+  {
     path: '/panel',
     name: 'panel',
     component: () => import('../views/PanelView.vue'),
@@ -292,6 +302,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/buscar.html', redirect: (to) => ({ path: '/buscar', query: to.query, hash: to.hash }) },
   { path: '/ingresar.html', redirect: (to) => ({ path: '/ingresar', query: to.query, hash: to.hash }) },
   { path: '/cuenta.html', redirect: (to) => ({ path: '/cuenta', query: to.query, hash: to.hash }) },
+  { path: '/admin.html', redirect: (to) => ({ path: '/admin', query: to.query, hash: to.hash }) },
   { path: '/panel.html', redirect: (to) => ({ path: '/panel', query: to.query, hash: to.hash }) },
   { path: '/post-editor.html', redirect: (to) => ({ path: '/post-editor', query: to.query, hash: to.hash }) },
   { path: '/contacto.html', redirect: (to) => ({ path: '/contacto', query: to.query, hash: to.hash }) },

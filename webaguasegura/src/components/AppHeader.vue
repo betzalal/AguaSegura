@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import './header.css';
-import { obtenerUsuarioActual, cerrarSesion, sincronizarPerfilConBackend } from '../core/auth';
+import { obtenerUsuarioActual, cerrarSesion, sincronizarPerfilConBackend, esUsuarioSuperadmin } from '../core/auth';
 import { getFirebaseIdToken } from '../core/api';
 import { ETIQUETAS_ROL, puedeAccederAlPanel } from '../core/roles';
 import type { Usuario } from '../core/tipos';
@@ -50,6 +50,10 @@ const iniciales = computed(() => {
 
 const esColaboradorOPanel = computed(() => {
   return usuario.value ? puedeAccederAlPanel(usuario.value) : false;
+});
+
+const esMasterAdmin = computed(() => {
+  return esUsuarioSuperadmin(usuario.value);
 });
 
 function refrescarUsuario(): void {
@@ -227,6 +231,14 @@ onUnmounted(() => {
 
             <RouterLink to="/cuenta" class="as-user-dropdown__item">
               👤 Mi cuenta
+            </RouterLink>
+            <RouterLink
+              v-if="esMasterAdmin"
+              to="/admin"
+              class="as-user-dropdown__item"
+              style="font-weight:700;color:#9333ea;background:rgba(238,242,255,0.7);"
+            >
+              👑 Consola Maestra (PIN 1967)
             </RouterLink>
             <RouterLink
               to="/post-editor"

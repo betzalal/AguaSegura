@@ -7,7 +7,8 @@ import {
   actualizarPerfilUsuario,
   cerrarSesion,
   borrarMiCuentaActual,
-  sincronizarPerfilConBackend
+  sincronizarPerfilConBackend,
+  esUsuarioSuperadmin
 } from '../core/auth';
 import { getFirebaseIdToken } from '../core/api';
 import { ETIQUETAS_ROL, puedeAccederAlPanel } from '../core/roles';
@@ -44,6 +45,10 @@ const misHistorias = computed(() =>
 
 const esColaboradorOPanel = computed(() =>
   usuario.value ? puedeAccederAlPanel(usuario.value) : false
+);
+
+const esSuperadmin = computed(() =>
+  usuario.value ? esUsuarioSuperadmin(usuario.value) : false
 );
 
 function onProfileSubmit(): void {
@@ -187,6 +192,9 @@ onMounted(async () => {
 
             <div style="display:flex;flex-wrap:wrap;gap:0.75rem;">
               <button type="submit" class="as-btn as-btn--primary as-btn--sm">Guardar cambios</button>
+              <RouterLink v-if="esSuperadmin" to="/admin" class="as-btn as-btn--sm" style="background:#9333ea;color:#ffffff;border:none;">
+                👑 Consola Maestra (Admin)
+              </RouterLink>
               <RouterLink v-if="esColaboradorOPanel" to="/panel" class="as-btn as-btn--secondary as-btn--sm">
                 🎛️ Ir a Mi Panel Editorial
               </RouterLink>
@@ -240,8 +248,25 @@ onMounted(async () => {
           </div>
         </div>
 
-        <!-- Columna 2: Solicitar rol de colaborador -->
-        <div id="solicitar-rol" class="as-card" style="border-top:4px solid var(--color-verde-agua);">
+        <!-- Columna 2: Superadministrador / Solicitar rol -->
+        <div v-if="esSuperadmin" class="as-card" style="border-top:4px solid #9333ea;background:#faf5ff;">
+          <span class="as-eyebrow" style="color:#9333ea;">SUPERADMINISTRADOR MASTER</span>
+          <h2 style="color:#581c87;">Control Total del Sistema</h2>
+          <p style="color:#4b5563;font-size:0.92rem;margin:0.4rem 0 1.25rem;line-height:1.6;">
+            Tienes asignado el rango de <strong>Superadministrador</strong> con permisos globales sobre todos los países de Sudamérica. Desde tu consola privada protegida por PIN puedes gestionar roles, cambiar permisos, aprobar publicaciones y moderar la plataforma.
+          </p>
+          <div style="display:flex;flex-direction:column;gap:0.75rem;">
+            <RouterLink to="/admin" class="as-btn as-btn--primary" style="background:#9333ea;justify-content:center;">
+              👑 Entrar a la Consola Maestra (PIN 1967)
+            </RouterLink>
+            <RouterLink to="/panel" class="as-btn as-btn--secondary" style="justify-content:center;">
+              🎛️ Ir al Panel Editorial General
+            </RouterLink>
+          </div>
+        </div>
+
+        <!-- Columna 2: Solicitar rol de colaborador (usuarios normales) -->
+        <div v-else id="solicitar-rol" class="as-card" style="border-top:4px solid var(--color-verde-agua);">
           <span class="as-eyebrow">FLUJO DEL COLABORADOR</span>
           <h2>Solicitar rol de colaborador de país</h2>
           <p style="color:var(--color-texto-secundario);font-size:0.92rem;margin:0.4rem 0 1.25rem;">

@@ -23,6 +23,45 @@ import {
 } from './api';
 import { cerrarSesionFirebase } from './firebase';
 
+export const SUPERADMIN_MASTER_EMAIL = 'xophera@gmail.com';
+export const MASTER_ADMIN_PIN = '1967';
+
+export function esUsuarioSuperadmin(usuario: Usuario | null): boolean {
+  if (!usuario) return false;
+  return (
+    usuario.rol === 'superadmin' ||
+    usuario.correo.toLowerCase() === SUPERADMIN_MASTER_EMAIL
+  );
+}
+
+export function verificarPinMasterAdmin(pin: string): boolean {
+  return pin.trim() === MASTER_ADMIN_PIN;
+}
+
+export function estaDesbloqueadoMasterAdmin(): boolean {
+  try {
+    return sessionStorage.getItem('aguasegura_admin_unlocked') === MASTER_ADMIN_PIN;
+  } catch {
+    return false;
+  }
+}
+
+export function desbloquearMasterAdmin(pin: string): boolean {
+  if (verificarPinMasterAdmin(pin)) {
+    try {
+      sessionStorage.setItem('aguasegura_admin_unlocked', MASTER_ADMIN_PIN);
+    } catch {}
+    return true;
+  }
+  return false;
+}
+
+export function bloquearMasterAdmin(): void {
+  try {
+    sessionStorage.removeItem('aguasegura_admin_unlocked');
+  } catch {}
+}
+
 const SESSION_KEY = 'aguasegura_session_uid_v1';
 const BACKEND_USER_KEY = 'aguasegura_backend_user_v1';
 
@@ -40,6 +79,14 @@ function mapearRolDjango(rol: string): RolUsuario {
   return 'miembro';
 }
 
+function aplicarReglasMasterAdmin(usr: Usuario): Usuario {
+  if (usr.correo.toLowerCase() === SUPERADMIN_MASTER_EMAIL) {
+    usr.rol = 'superadmin';
+    usr.paisesAsignados = ['BO', 'PE', 'CL', 'CO', 'AR', 'BR', 'UY', 'PY', 'EC', 'VE', 'GY', 'SR'];
+  }
+  return usr;
+}
+
 export async function sincronizarPerfilConBackend(firebaseToken?: string): Promise<Usuario | null> {
   if (firebaseToken) {
     setFirebaseIdToken(firebaseToken);
@@ -54,7 +101,7 @@ export async function sincronizarPerfilConBackend(firebaseToken?: string): Promi
   const nombre = partes[0] || 'Usuario';
   const apellido = partes.slice(1).join(' ') || '';
 
-  const usuarioSync: Usuario = {
+  const usuarioSync: Usuario = aplicarReglasMasterAdmin({
     uid: perfil.firebase_uid || `dj-${perfil.id}`,
     nombre,
     apellido,
@@ -67,7 +114,7 @@ export async function sincronizarPerfilConBackend(firebaseToken?: string): Promi
     aceptoTerminos: true,
     creadoEn: perfil.fecha_creacion || new Date().toISOString(),
     ultimoAcceso: new Date().toISOString()
-  };
+  });
 
   try {
     localStorage.setItem(BACKEND_USER_KEY, JSON.stringify(usuarioSync));
@@ -88,12 +135,13 @@ export function obtenerUsuarioActual(): Usuario | null {
     if (rawBackend) {
       const parsed = JSON.parse(rawBackend) as Usuario;
       if (parsed && parsed.uid === uid && parsed.estado === 'activo') {
-        return parsed;
+        return aplicarReglasMasterAdmin(parsed);
       }
     }
 
     const usuarios = obtenerUsuarios();
-    return usuarios.find((u) => u.uid === uid && u.estado === 'activo') || null;
+    const encontrado = usuarios.find((u) => u.uid === uid && u.estado === 'activo');
+    return encontrado ? aplicarReglasMasterAdmin(encontrado) : null;
   } catch {
     return null;
   }

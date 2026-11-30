@@ -24,6 +24,7 @@ import {
   ContactoMensaje,
   RegistroAuditoria,
   Usuario,
+  RolUsuario,
   ConfigSitio,
   AvisoRecienteHero,
   NivelAdopcion,
@@ -1159,6 +1160,57 @@ export function obtenerUsuarios(): Usuario[] {
 
 export function guardarUsuarios(usuarios: Usuario[]): void {
   guardarColeccion('usuarios', usuarios);
+}
+
+export function cambiarRolUsuario(uid: string, nuevoRol: RolUsuario, paisesAsignados?: string[]): boolean {
+  const usuarios = obtenerUsuarios();
+  const usr = usuarios.find((u) => u.uid === uid);
+  if (!usr) return false;
+  usr.rol = nuevoRol;
+  if (paisesAsignados) {
+    usr.paisesAsignados = paisesAsignados;
+  }
+  guardarUsuarios(usuarios);
+  return true;
+}
+
+export function cambiarEstadoUsuario(uid: string, nuevoEstado: 'activo' | 'suspendido'): boolean {
+  const usuarios = obtenerUsuarios();
+  const usr = usuarios.find((u) => u.uid === uid);
+  if (!usr) return false;
+  usr.estado = nuevoEstado;
+  guardarUsuarios(usuarios);
+  return true;
+}
+
+export function eliminarUsuarioPorUid(uid: string): boolean {
+  let usuarios = obtenerUsuarios();
+  const existe = usuarios.some((u) => u.uid === uid);
+  if (!existe) return false;
+  usuarios = usuarios.filter((u) => u.uid !== uid);
+  guardarUsuarios(usuarios);
+  return true;
+}
+
+export function eliminarPublicacionPorId(tipo: 'proyecto' | 'politica' | 'noticia', id: string): boolean {
+  if (tipo === 'proyecto') {
+    let proyectos = obtenerProyectos({ soloPublicados: false });
+    proyectos = proyectos.filter((p) => p.id !== id && p.codigo !== id);
+    guardarColeccion('proyectos', proyectos);
+    invalidarCacheMapa();
+    return true;
+  } else if (tipo === 'politica') {
+    let politicas = obtenerPoliticas({ soloPublicados: false });
+    politicas = politicas.filter((p) => p.id !== id && p.codigo !== id);
+    guardarColeccion('politicas', politicas);
+    invalidarCacheMapa();
+    return true;
+  } else {
+    let noticias = obtenerNoticias();
+    noticias = noticias.filter((n) => n.id !== id && n.slug !== id && n.codigo !== id);
+    guardarColeccion('noticias', noticias);
+    return true;
+  }
 }
 
 export function obtenerAvisosHero(): AvisoRecienteHero[] {

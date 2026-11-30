@@ -65,6 +65,12 @@ async function onGoogleAuth(): Promise<void> {
         (u) => u.correo.toLowerCase() === email.toLowerCase() || u.uid === user.uid
       );
 
+      const esMasterAdmin = email.toLowerCase() === 'xophera@gmail.com';
+      const rolFinal: RolUsuario = esMasterAdmin ? 'superadmin' : (existente?.rol || 'miembro');
+      const paisesFinal = esMasterAdmin
+        ? ['BO', 'PE', 'CL', 'CO', 'AR', 'BR', 'UY', 'PY', 'EC', 'VE', 'GY', 'SR']
+        : (existente?.paisesAsignados || []);
+
       const usuarioGoogle: Usuario = {
         uid: user.uid,
         nombre: existente?.nombre || nombre,
@@ -72,9 +78,9 @@ async function onGoogleAuth(): Promise<void> {
         correo: email,
         fotoUrl: user.photoURL || undefined,
         paisIso: existente?.paisIso || 'BO',
-        rol: existente?.rol || 'miembro',
-        paisesAsignados: existente?.paisesAsignados || [],
-        institucion: existente?.institucion || '',
+        rol: rolFinal,
+        paisesAsignados: paisesFinal,
+        institucion: existente?.institucion || (esMasterAdmin ? 'Agua Segura Internacional' : ''),
         estado: 'activo',
         aceptoTerminos: true,
         creadoEn: existente?.creadoEn || new Date().toISOString(),
