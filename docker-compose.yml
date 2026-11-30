@@ -8,7 +8,7 @@ services:
     container_name: aguasegura_backend
     restart: always
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8004:8000"
     volumes:
       - ./backend/db.sqlite3:/app/db.sqlite3
       - ./backend/media:/app/media
