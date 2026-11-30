@@ -120,6 +120,44 @@ function calcularMinutosLectura(not: Noticia, fallback = 6): number {
   return Math.max(3, Math.min(12, Math.round(palabras / 38) || fallback));
 }
 
+function limpiarTextoDeHtml(html: string): string {
+  if (!html) return '';
+  return html
+    .replace(/<figure[\s\S]*?<\/figure>/gi, ' ')
+    .replace(/<figcaption[\s\S]*?<\/figcaption>/gi, ' ')
+    .replace(/<img[^>]*>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&[a-z]+;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function resolverPortadaNoticia(not: Noticia): string {
+  if (not.portada && not.portada.trim() && !not.portada.startsWith('/mock/')) {
+    return not.portada;
+  }
+  // Si la portada es mock o vacía, buscar si hay una imagen real en el cuerpo HTML
+  const matchImg = not.cuerpo ? not.cuerpo.match(/<img[^>]+src=["']([^"']+)["']/i) : null;
+  if (matchImg && matchImg[1]) {
+    return matchImg[1];
+  }
+  // Buscar en la política o proyecto asociado
+  if (not.refTipo === 'politica') {
+    const pol = obtenerPoliticas({ soloPublicados: false }).find((p) => p.id === not.refId);
+    if (pol?.imagenPortada && !pol.imagenPortada.startsWith('/mock/')) return pol.imagenPortada;
+    const matchPol = pol?.descripcion ? pol.descripcion.match(/<img[^>]+src=["']([^"']+)["']/i) : null;
+    if (matchPol && matchPol[1]) return matchPol[1];
+  } else if (not.refTipo === 'proyecto') {
+    const pry = obtenerProyectos({ soloPublicados: false }).find((p) => p.id === not.refId);
+    if (pry?.imagenPortada && !pry.imagenPortada.startsWith('/mock/')) return pry.imagenPortada;
+    const matchPry = pry?.descripcion ? pry.descripcion.match(/<img[^>]+src=["']([^"']+)["']/i) : null;
+    if (matchPry && matchPry[1]) return matchPry[1];
+  }
+  return not.portada || (not.tipo === 'politica' ? '/mock/img-politica-1.svg' : '/mock/img-cosecha-1.svg');
+}
+
 function obtenerDescripcionExtendida(not: Noticia): string {
   const pry =
     not.refTipo === 'proyecto'
@@ -130,10 +168,28 @@ function obtenerDescripcionExtendida(not: Noticia): string {
       ? obtenerPoliticas({ soloPublicados: false }).find((p) => p.id === not.refId)
       : undefined;
 
+  const fuenteCruda = pry?.descripcion || pol?.descripcion || not.cuerpo || '';
+  const textoLimpio = limpiarTextoDeHtml(fuenteCruda);
+  const bajadaLimpia = (not.bajada || '').trim();
+
+  if (!textoLimpio || textoLimpio === bajadaLimpia) {
+    return 'En Agua Segura documentamos cada intervención con coordenadas verificadas, entidad responsable y fuentes técnicas abiertas para que municipios y comunidades vecinas puedan replicar la solución.';
+  }
+
+  let resultado = textoLimpio;
+  if (bajadaLimpia.length > 20 && resultado.startsWith(bajadaLimpia)) {
+    resultado = resultado.slice(bajadaLimpia.length).trim();
+  }
+
+  if (resultado.length > 220) {
+    const corte = resultado.slice(0, 220);
+    const ultimoEspacio = corte.lastIndexOf(' ');
+    resultado = (ultimoEspacio > 140 ? corte.slice(0, ultimoEspacio) : corte) + '...';
+  }
+
   return (
-    pry?.descripcion ||
-    pol?.descripcion ||
-    'En Agua Segura documentamos cada intervención con coordenadas verificadas, entidad responsable y fuentes técnicas abiertas para que municipios y comunidades vecinas puedan replicar la solución.'
+    resultado ||
+    'En Agua Segura documentamos cada intervención con coordenadas verificadas, entidad responsable y fuentes técnicas abiertas.'
   );
 }
 
@@ -227,7 +283,7 @@ function renderizarBentoPortada(
 
           <a href="${urlPrincipal}" class="as-mag-main-media" aria-label="${escaparTexto(principal.titulo)}">
             <img
-              src="${escaparTexto(principal.portada)}"
+              src="${escaparTexto(resolverPortadaNoticia(principal))}"
               alt="${escaparTexto(principal.titulo)}"
               class="as-mag-main-img"
             />
@@ -276,7 +332,7 @@ function renderizarBentoPortada(
 
           <a href="${urlSecundaria}" class="as-mag-mid-media">
             <img
-              src="${escaparTexto(secundaria.portada)}"
+              src="${escaparTexto(resolverPortadaNoticia(secundaria))}"
               alt="${escaparTexto(secundaria.titulo)}"
               class="as-mag-mid-img"
             />
@@ -538,7 +594,7 @@ function renderizarBloqueEditorialRepetido(
         </div>
 
         <a href="${urlGrande}" class="as-mag-main-media">
-          <img src="${escaparTexto(nGrande.portada)}" alt="${escaparTexto(nGrande.titulo)}" class="as-mag-main-img" loading="lazy" />
+          <img src="${escaparTexto(resolverPortadaNoticia(nGrande))}" alt="${escaparTexto(nGrande.titulo)}" class="as-mag-main-img" loading="lazy" />
         </a>
 
         <h2 class="as-mag-main-title">
@@ -581,7 +637,7 @@ function renderizarBloqueEditorialRepetido(
           <time class="as-mag-date">${formatearFechaEditorial(nMediana1.publicadoEn)}</time>
         </div>
         <a href="${urlMed1}" class="as-mag-mid-media">
-          <img src="${escaparTexto(nMediana1.portada)}" alt="${escaparTexto(nMediana1.titulo)}" class="as-mag-mid-img" loading="lazy" />
+          <img src="${escaparTexto(resolverPortadaNoticia(nMediana1))}" alt="${escaparTexto(nMediana1.titulo)}" class="as-mag-mid-img" loading="lazy" />
         </a>
         <h3 class="as-mag-mid-title">
           <a href="${urlMed1}">${escaparTexto(nMediana1.titulo)}</a>
@@ -604,7 +660,7 @@ function renderizarBloqueEditorialRepetido(
           <time class="as-mag-date">${formatearFechaEditorial(nMediana2.publicadoEn)}</time>
         </div>
         <a href="${urlMed2}" class="as-mag-mid-media">
-          <img src="${escaparTexto(nMediana2.portada)}" alt="${escaparTexto(nMediana2.titulo)}" class="as-mag-mid-img" loading="lazy" />
+          <img src="${escaparTexto(resolverPortadaNoticia(nMediana2))}" alt="${escaparTexto(nMediana2.titulo)}" class="as-mag-mid-img" loading="lazy" />
         </a>
         <h3 class="as-mag-mid-title">
           <a href="${urlMed2}">${escaparTexto(nMediana2.titulo)}</a>

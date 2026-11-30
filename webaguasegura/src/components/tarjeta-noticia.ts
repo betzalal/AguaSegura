@@ -45,12 +45,19 @@ export function renderTarjetaNoticia(
 
   const urlHistoria = `/noticia.html?slug=${encodeURIComponent(noticia.slug)}`;
 
+  const portadaFinal =
+    noticia.portada && noticia.portada.trim().length > 5 && !noticia.portada.startsWith('/mock/')
+      ? noticia.portada
+      : (noticia.cuerpo?.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] ||
+         noticia.portada ||
+         (noticia.tipo === 'politica' ? '/mock/img-politica-1.svg' : '/mock/img-cosecha-1.svg'));
+
   return `
     <article class="as-news-card ${destacada ? 'as-news-card--featured' : ''}">
       <div class="as-news-card__media">
         <a href="${urlHistoria}">
           <img
-            src="${escaparTexto(noticia.portada)}"
+            src="${escaparTexto(portadaFinal)}"
             alt="${escaparTexto(noticia.titulo)}"
             class="as-news-card__img"
             loading="lazy"

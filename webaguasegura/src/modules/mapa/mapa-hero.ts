@@ -2,7 +2,7 @@
  * ============================================================================
  * ARCHIVO: src/modules/mapa/mapa-hero.ts
  * PROPOSITO: Mapa Hero en pantalla completa (Parte 1 corregida):
- *            a) Usa el mapa real en alta definición /datos/Sudamérica-Blue.svg.webp
+ *            a) Usa el mapa real en alta definición /datos/sudamerica-blue.svg.webp
  *               con borde luminoso azul y líneas de circuito de fondo.
  *            b) Los puntos inician con un fondo de radio grande que se contrae
  *               hacia el tamaño actual y tienen múltiples parpadeos intensos
@@ -49,7 +49,7 @@ const ALERTAS_RESPALDO_INICIO: EventoSismicoHero[] = [
 
 /**
  * Proyecta [lng, lat] de Sudamérica sobre el recorte continental de
- * /datos/Sudamérica-Blue.svg.webp (donde el continente ocupa el 81% superior
+ * /datos/sudamerica-blue.svg.webp (donde el continente ocupa el 81% superior
  * de la imagen original y de -81.5°W a -34.6°W en longitud).
  */
 function proyectarEnMapaWebp(lng: number, lat: number): [number, number] {
