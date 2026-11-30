@@ -246,6 +246,16 @@ export const IDEAS_INICIALES: Idea[] = [
     icono: '🏔️',
     espectro: { n0: 1, n1: 1, n2: 2, n3: 3, n4: 2, total: 9 },
     activa: true
+  },
+  {
+    id: 'desalinizacion',
+    nombre: 'Desalinización y nuevas fuentes',
+    slug: 'desalinizacion',
+    descripcion: 'Plantas desaladoras de agua de mar y tratamiento de salmuera para consumo humano, minería y agricultura costera.',
+    categoria: 'filtracion',
+    icono: '🌊',
+    espectro: { n0: 2, n1: 2, n2: 2, n3: 2, n4: 1, total: 9 },
+    activa: true
   }
 ];
 

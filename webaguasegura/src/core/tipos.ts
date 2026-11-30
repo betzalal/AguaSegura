@@ -101,6 +101,11 @@ export interface Proyecto {
     lng: number;
     lugar: string;
   };
+  ubicacionesExtras?: {
+    nombreLugar: string;
+    latitud: number;
+    longitud: number;
+  }[];
   categoria: CategoriaHidrica;
   ideaId: string;
   estadoProyecto: 'planificado' | 'en_ejecucion' | 'finalizado';
@@ -132,6 +137,11 @@ export interface Politica {
     lng: number;
     lugar: string;
   };
+  ubicacionesExtras?: {
+    nombreLugar: string;
+    latitud: number;
+    longitud: number;
+  }[];
   organismo: string;
   normativa: string;
   fechaPromulgacion: string;

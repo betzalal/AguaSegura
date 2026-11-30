@@ -285,7 +285,24 @@ export const ADOPCIONES_INICIALES: Adopcion[] = [
   { id: 'gestion_cuencas_BR', ideaId: 'gestion_cuencas', paisIso: 'BR', nivel: 2, puntajeEscala11: 2, evidencias: [], actualizadoPor: 'usr-editor', actualizadoEn: '2026-02-01T10:00:00Z' },
   { id: 'gestion_cuencas_CL', ideaId: 'gestion_cuencas', paisIso: 'CL', nivel: 2, puntajeEscala11: 1, evidencias: [], actualizadoPor: 'usr-editor', actualizadoEn: '2026-02-01T10:00:00Z' },
   { id: 'gestion_cuencas_AR', ideaId: 'gestion_cuencas', paisIso: 'AR', nivel: 1, puntajeEscala11: 0, evidencias: [], actualizadoPor: 'usr-editor', actualizadoEn: '2026-02-01T10:00:00Z' },
-  { id: 'gestion_cuencas_PY', ideaId: 'gestion_cuencas', paisIso: 'PY', nivel: 0, puntajeEscala11: -3, evidencias: [], actualizadoPor: 'usr-editor', actualizadoEn: '2026-02-01T10:00:00Z' }
+  { id: 'gestion_cuencas_PY', ideaId: 'gestion_cuencas', paisIso: 'PY', nivel: 0, puntajeEscala11: -3, evidencias: [], actualizadoPor: 'usr-editor', actualizadoEn: '2026-02-01T10:00:00Z' },
+
+  // Idea 7: desalinizacion
+  {
+    id: 'desalinizacion_CL',
+    ideaId: 'desalinizacion',
+    paisIso: 'CL',
+    nivel: 3,
+    puntajeEscala11: 4,
+    evidencias: [
+      { tipo: 'politica', id: 'pt-cl-0002', codigo: 'POL-CL-0002', titulo: 'Ley de Desalinización y Concesiones Marítimas Multipropósito', noticiaSlug: 'chile-promulga-primera-ley-desalinizacion-us-23914-millones' }
+    ],
+    actualizadoPor: 'usr-admin',
+    actualizadoEn: '2026-11-30T10:00:00Z'
+  },
+  { id: 'desalinizacion_PE', ideaId: 'desalinizacion', paisIso: 'PE', nivel: 2, puntajeEscala11: 1, evidencias: [], actualizadoPor: 'usr-editor', actualizadoEn: '2026-11-30T10:00:00Z' },
+  { id: 'desalinizacion_AR', ideaId: 'desalinizacion', paisIso: 'AR', nivel: 1, puntajeEscala11: 0, evidencias: [], actualizadoPor: 'usr-editor', actualizadoEn: '2026-11-30T10:00:00Z' },
+  { id: 'desalinizacion_BR', ideaId: 'desalinizacion', paisIso: 'BR', nivel: 1, puntajeEscala11: 0, evidencias: [], actualizadoPor: 'usr-editor', actualizadoEn: '2026-11-30T10:00:00Z' }
 ];
 
 export const BIBLIOTECA_INICIAL: DocumentoBiblioteca[] = [

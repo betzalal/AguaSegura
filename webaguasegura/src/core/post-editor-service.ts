@@ -513,7 +513,8 @@ export async function publicarDesdePostEditor(
           codigo: payload.codigo,
           portadaUrl: portadaDataUrl,
           fuentesLista: fuentesCompletas,
-          videoUrl: payload.videoUrl
+          videoUrl: payload.videoUrl,
+          ubicacionesExtras: todasUbicaciones.slice(1)
         },
         usuario
       );
@@ -540,7 +541,8 @@ export async function publicarDesdePostEditor(
           portadaUrl: portadaDataUrl,
           galeriaUrls: todasLasImagenes,
           fuentesLista: fuentesCompletas,
-          videoUrl: payload.videoUrl
+          videoUrl: payload.videoUrl,
+          ubicacionesExtras: todasUbicaciones.slice(1)
         },
         usuario
       );

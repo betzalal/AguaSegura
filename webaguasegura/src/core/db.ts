@@ -52,6 +52,11 @@ function leerColeccion<T>(clave: string, valorInicial: T): T {
   try {
     const raw = localStorage.getItem(STORAGE_PREFIX + clave);
     if (!raw) {
+      const estaEnCero = localStorage.getItem(`${STORAGE_PREFIX}db_limpia_cero`) === 'true';
+      if (estaEnCero && ['proyectos', 'politicas', 'noticias', 'biblioteca'].includes(clave)) {
+        localStorage.setItem(STORAGE_PREFIX + clave, JSON.stringify([]));
+        return ([] as unknown) as T;
+      }
       localStorage.setItem(STORAGE_PREFIX + clave, JSON.stringify(valorInicial));
       return valorInicial;
     }
@@ -202,16 +207,6 @@ export function obtenerPoliticas(opciones: {
 } = {}): Politica[] {
   const { soloPublicados = true, paisIso, ideaId, categoria } = opciones;
   let lista = leerColeccion<Politica[]>('politicas', POLITICAS_INICIALES);
-  let huboAprobacion = false;
-  lista.forEach((p) => {
-    if (p.estadoPublicacion === 'en_revision') {
-      p.estadoPublicacion = 'publicado';
-      huboAprobacion = true;
-    }
-  });
-  if (huboAprobacion) {
-    guardarColeccion('politicas', lista);
-  }
 
   if (soloPublicados) {
     lista = lista.filter((p) => p.estadoPublicacion === 'publicado');
@@ -259,9 +254,10 @@ export function obtenerPuntosMapa(filtros: {
     const proyectos = obtenerProyectos({ soloPublicados: true });
     const politicas = obtenerPoliticas({ soloPublicados: true });
 
-    const ptsProyectos: PuntoMapa[] = proyectos.map((pry) => {
+    const ptsProyectos: PuntoMapa[] = [];
+    proyectos.forEach((pry) => {
       const not = obtenerNoticiaPorId(pry.noticiaId);
-      return {
+      ptsProyectos.push({
         id: pry.id,
         capa: 'proyectos',
         refId: pry.id,
@@ -278,12 +274,35 @@ export function obtenerPuntosMapa(filtros: {
         ideaId: pry.ideaId,
         estadoProyecto: pry.estadoProyecto,
         anio: Number(pry.fechaInicio.slice(0, 4)) || 2025
-      };
+      });
+      if (Array.isArray(pry.ubicacionesExtras)) {
+        pry.ubicacionesExtras.forEach((extra, idx) => {
+          ptsProyectos.push({
+            id: `${pry.id}-sub-${idx + 1}`,
+            capa: 'proyectos',
+            refId: pry.id,
+            codigo: `${pry.codigo}-${idx + 1}`,
+            noticiaSlug: not ? not.slug : pry.slug,
+            paisIso: pry.paisIso,
+            lugar: extra.nombreLugar || pry.ubicacion.lugar,
+            lat: extra.latitud,
+            lng: extra.longitud,
+            titulo: `${pry.titulo} · ${extra.nombreLugar}`,
+            resumen: pry.resumen,
+            thumbUrl: pry.imagenPortada,
+            categoria: pry.categoria,
+            ideaId: pry.ideaId,
+            estadoProyecto: pry.estadoProyecto,
+            anio: Number(pry.fechaInicio.slice(0, 4)) || 2025
+          });
+        });
+      }
     });
 
-    const ptsPoliticas: PuntoMapa[] = politicas.map((pol) => {
+    const ptsPoliticas: PuntoMapa[] = [];
+    politicas.forEach((pol) => {
       const not = obtenerNoticiaPorId(pol.noticiaId);
-      return {
+      ptsPoliticas.push({
         id: pol.id,
         capa: 'politicas',
         refId: pol.id,
@@ -300,7 +319,29 @@ export function obtenerPuntosMapa(filtros: {
         ideaId: pol.ideaId,
         estadoProyecto: pol.vigencia,
         anio: Number(pol.fechaPromulgacion.slice(0, 4)) || 2025
-      };
+      });
+      if (Array.isArray(pol.ubicacionesExtras)) {
+        pol.ubicacionesExtras.forEach((extra, idx) => {
+          ptsPoliticas.push({
+            id: `${pol.id}-sub-${idx + 1}`,
+            capa: 'politicas',
+            refId: pol.id,
+            codigo: `${pol.codigo}-${idx + 1}`,
+            noticiaSlug: not ? not.slug : pol.slug,
+            paisIso: pol.paisIso,
+            lugar: extra.nombreLugar || pol.ubicacion.lugar,
+            lat: extra.latitud,
+            lng: extra.longitud,
+            titulo: `${pol.titulo} · ${extra.nombreLugar}`,
+            resumen: pol.resumen,
+            thumbUrl: pol.imagenPortada,
+            categoria: pol.categoria,
+            ideaId: pol.ideaId,
+            estadoProyecto: pol.vigencia,
+            anio: Number(pol.fechaPromulgacion.slice(0, 4)) || 2025
+          });
+        });
+      }
     });
 
     puntos = [...ptsProyectos, ...ptsPoliticas];
@@ -341,13 +382,15 @@ export function obtenerNoticias(filtros: {
   busqueda?: string;
 } = {}): Noticia[] {
   const { soloPublicadas = true, paisIso, tipo, ideaId, anio, busqueda } = filtros;
-  let lista = leerColeccion<Noticia[]>('noticias', NOTICIAS_INICIALES);
-  // Asegurar que noticias nuevas añadidas en NOTICIAS_INICIALES aparezcan aunque exista caché previa en localStorage
-  const slugsExistentes = new Set(lista.map((n) => n.slug));
-  const faltantes = NOTICIAS_INICIALES.filter((n) => !slugsExistentes.has(n.slug));
-  if (faltantes.length > 0) {
-    lista = [...faltantes, ...lista];
-    guardarColeccion('noticias', lista);
+  const estaEnCero = localStorage.getItem(`${STORAGE_PREFIX}db_limpia_cero`) === 'true';
+  let lista = leerColeccion<Noticia[]>('noticias', estaEnCero ? [] : NOTICIAS_INICIALES);
+  if (!estaEnCero) {
+    const slugsExistentes = new Set(lista.map((n) => n.slug));
+    const faltantes = NOTICIAS_INICIALES.filter((n) => !slugsExistentes.has(n.slug));
+    if (faltantes.length > 0) {
+      lista = [...faltantes, ...lista];
+      guardarColeccion('noticias', lista);
+    }
   }
   lista = lista
     .slice()
@@ -574,6 +617,54 @@ export function actualizarNivelAdopcion(params: {
   return { ok: true, mensaje: 'Nivel de adopción actualizado y guardado en el historial.' };
 }
 
+export function registrarEvidenciaEnAdopcion(
+  paisIso: string,
+  ideaId: string,
+  evidencia: { tipo: 'proyecto' | 'politica'; id: string; codigo: string; titulo: string; noticiaSlug: string },
+  esNacionalVigente = false
+): void {
+  const adopciones = leerColeccion<Adopcion[]>('adopciones', ADOPCIONES_INICIALES);
+  const iso = paisIso.toUpperCase();
+  const idNormalizado = ideaId || 'general';
+  let reg = adopciones.find(
+    (a) => a.paisIso === iso && (a.ideaId === idNormalizado || (idNormalizado.includes('desalin') && a.ideaId === 'desalinizacion'))
+  );
+
+  const nuevoNivel: NivelAdopcion = esNacionalVigente ? 3 : 2;
+  const mapaPuntaje11: Record<NivelAdopcion, number> = {
+    0: -5,
+    1: -1,
+    2: 1,
+    3: 3,
+    4: 5
+  };
+
+  if (!reg) {
+    reg = {
+      id: `${idNormalizado}_${iso}`,
+      ideaId: idNormalizado,
+      paisIso: iso,
+      nivel: nuevoNivel,
+      puntajeEscala11: mapaPuntaje11[nuevoNivel],
+      evidencias: [evidencia],
+      actualizadoPor: 'sistema',
+      actualizadoEn: new Date().toISOString()
+    };
+    adopciones.push(reg);
+  } else {
+    if (reg.nivel < nuevoNivel) {
+      reg.nivel = nuevoNivel;
+      reg.puntajeEscala11 = mapaPuntaje11[nuevoNivel];
+    }
+    if (!reg.evidencias) reg.evidencias = [];
+    if (!reg.evidencias.some((e) => e.codigo === evidencia.codigo || e.noticiaSlug === evidencia.noticiaSlug)) {
+      reg.evidencias.unshift(evidencia);
+    }
+    reg.actualizadoEn = new Date().toISOString();
+  }
+  guardarColeccion('adopciones', adopciones);
+}
+
 export function crearProyectoConNoticia(
   datos: {
     titulo: string;
@@ -596,6 +687,7 @@ export function crearProyectoConNoticia(
     galeriaUrls?: string[];
     fuentesLista?: { titulo: string; url: string }[];
     videoUrl?: string;
+    ubicacionesExtras?: { nombreLugar: string; latitud: number; longitud: number }[];
   },
   usuario: Usuario
 ): { proyecto: Proyecto; noticia: Noticia } {
@@ -613,10 +705,8 @@ export function crearProyectoConNoticia(
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
 
-  const estadoPub =
-    datos.codigo || usuario.rol === 'editor' || usuario.rol === 'admin' || usuario.rol === 'superadmin'
-      ? 'publicado'
-      : 'en_revision';
+  const esSuper = usuario.rol === 'superadmin' || usuario.correo.toLowerCase() === 'xophera@gmail.com';
+  const estadoPub = esSuper ? 'publicado' : 'en_revision';
 
   const pryId = `pt-${datos.paisIso.toLowerCase()}-${Date.now()}`;
   const notId = `not-${Date.now()}`;
@@ -646,6 +736,7 @@ export function crearProyectoConNoticia(
       lng: datos.lng,
       lugar: datos.lugar
     },
+    ubicacionesExtras: datos.ubicacionesExtras || [],
     categoria: datos.categoria,
     ideaId: datos.ideaId,
     estadoProyecto: datos.estadoProyecto,
@@ -680,7 +771,7 @@ export function crearProyectoConNoticia(
     autorNombre: `${usuario.nombre} ${usuario.apellido}`,
     destacado: true,
     publicadoEn: ahora,
-    estadoPublicacion: 'publicado',
+    estadoPublicacion: estadoPub,
     videoUrl: datos.videoUrl,
     fuentes: fuentesFinal
   };
@@ -691,6 +782,21 @@ export function crearProyectoConNoticia(
   guardarColeccion('proyectos', proyectos);
   guardarColeccion('noticias', noticias);
   invalidarCacheMapa();
+
+  if (estadoPub === 'publicado') {
+    registrarEvidenciaEnAdopcion(
+      datos.paisIso,
+      datos.ideaId,
+      {
+        tipo: 'proyecto',
+        id: pryId,
+        codigo,
+        titulo: datos.titulo,
+        noticiaSlug: slug
+      },
+      false
+    );
+  }
 
   registrarAuditoria(
     usuario.uid,
@@ -726,6 +832,7 @@ export function crearPoliticaConNoticia(
     portadaUrl?: string;
     fuentesLista?: { titulo: string; url: string }[];
     videoUrl?: string;
+    ubicacionesExtras?: { nombreLugar: string; latitud: number; longitud: number }[];
   },
   usuario: Usuario
 ): { politica: Politica; noticia: Noticia } {
@@ -743,10 +850,8 @@ export function crearPoliticaConNoticia(
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
 
-  const estadoPub =
-    datos.codigo || usuario.rol === 'editor' || usuario.rol === 'admin' || usuario.rol === 'superadmin'
-      ? 'publicado'
-      : 'en_revision';
+  const esSuper = usuario.rol === 'superadmin' || usuario.correo.toLowerCase() === 'xophera@gmail.com';
+  const estadoPub = esSuper ? 'publicado' : 'en_revision';
 
   const polId = `pol-${datos.paisIso.toLowerCase()}-${Date.now()}`;
   const notId = `not-${Date.now()}`;
@@ -775,6 +880,7 @@ export function crearPoliticaConNoticia(
       lng: datos.lng,
       lugar: datos.lugar
     },
+    ubicacionesExtras: datos.ubicacionesExtras || [],
     organismo: datos.organismo,
     normativa: datos.normativa,
     fechaPromulgacion: ahora.slice(0, 10),
@@ -808,7 +914,7 @@ export function crearPoliticaConNoticia(
     autorNombre: `${usuario.nombre} ${usuario.apellido}`,
     destacado: true,
     publicadoEn: ahora,
-    estadoPublicacion: 'publicado',
+    estadoPublicacion: estadoPub,
     videoUrl: datos.videoUrl,
     fuentes: fuentesFinal
   };
@@ -819,6 +925,21 @@ export function crearPoliticaConNoticia(
   guardarColeccion('politicas', politicas);
   guardarColeccion('noticias', noticias);
   invalidarCacheMapa();
+
+  if (estadoPub === 'publicado') {
+    registrarEvidenciaEnAdopcion(
+      datos.paisIso,
+      datos.ideaId,
+      {
+        tipo: 'politica',
+        id: polId,
+        codigo,
+        titulo: datos.titulo,
+        noticiaSlug: slug
+      },
+      datos.ambito === 'nacional' && datos.vigencia === 'vigente'
+    );
+  }
 
   registrarAuditoria(
     usuario.uid,
@@ -851,6 +972,18 @@ export function aprobarContenidoEnRevision(
       guardarColeccion('noticias', noticias);
     }
     invalidarCacheMapa();
+    registrarEvidenciaEnAdopcion(
+      pry.paisIso,
+      pry.ideaId,
+      {
+        tipo: 'proyecto',
+        id: pry.id,
+        codigo: pry.codigo,
+        titulo: pry.titulo,
+        noticiaSlug: pry.slug
+      },
+      false
+    );
     registrarAuditoria(usuario.uid, usuario.nombre, 'PUBLICAR_PROYECTO', 'proyectos', pry.codigo, pry.titulo);
     return true;
   } else {
@@ -867,6 +1000,18 @@ export function aprobarContenidoEnRevision(
       guardarColeccion('noticias', noticias);
     }
     invalidarCacheMapa();
+    registrarEvidenciaEnAdopcion(
+      pol.paisIso,
+      pol.ideaId,
+      {
+        tipo: 'politica',
+        id: pol.id,
+        codigo: pol.codigo,
+        titulo: pol.titulo,
+        noticiaSlug: pol.slug
+      },
+      pol.ambito === 'nacional' && pol.vigencia === 'vigente'
+    );
     registrarAuditoria(usuario.uid, usuario.nombre, 'PUBLICAR_POLITICA', 'politicas', pol.codigo, pol.titulo);
     return true;
   }
@@ -1358,6 +1503,44 @@ export function toggleNoticiaGuardada(noticiaSlug: string): boolean {
 export function esNoticiaGuardada(noticiaSlug: string): boolean {
   const guardadas = leerColeccion<string[]>('noticias_guardadas', []);
   return guardadas.includes(noticiaSlug);
+}
+
+export function limpiarBaseDeDatosA0(admin: Usuario): boolean {
+  guardarColeccion('proyectos', []);
+  guardarColeccion('politicas', []);
+  guardarColeccion('noticias', []);
+  guardarColeccion('biblioteca', []);
+  guardarColeccion('solicitudes_rol', []);
+  guardarColeccion('comentarios_noticias', []);
+  localStorage.setItem(`${STORAGE_PREFIX}db_limpia_cero`, 'true');
+  invalidarCacheMapa();
+  registrarAuditoria(
+    admin.uid,
+    `${admin.nombre} ${admin.apellido}`,
+    'LIMPIEZA_TOTAL_BD_CERO',
+    'sistema',
+    'all',
+    'Se vaciaron todas las publicaciones demo para inicio limpio de la plataforma'
+  );
+  return true;
+}
+
+export function restaurarDatosDemo(admin: Usuario): boolean {
+  localStorage.removeItem(`${STORAGE_PREFIX}db_limpia_cero`);
+  guardarColeccion('proyectos', PROYECTOS_INICIALES);
+  guardarColeccion('politicas', POLITICAS_INICIALES);
+  guardarColeccion('noticias', NOTICIAS_INICIALES);
+  guardarColeccion('biblioteca', BIBLIOTECA_INICIAL);
+  invalidarCacheMapa();
+  registrarAuditoria(
+    admin.uid,
+    `${admin.nombre} ${admin.apellido}`,
+    'RESTAURAR_DATOS_DEMO',
+    'sistema',
+    'all',
+    'Se restauraron los datos iniciales de demostración'
+  );
+  return true;
 }
 
 

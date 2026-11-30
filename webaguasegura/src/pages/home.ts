@@ -25,7 +25,8 @@ import {
   obtenerIdeas,
   obtenerPaises,
   obtenerAdopciones,
-  obtenerProyectos
+  obtenerProyectos,
+  obtenerPoliticas
 } from '../core/db';
 import { escaparTexto } from '../core/firebase';
 import {
@@ -42,7 +43,7 @@ import {
   type IniciativaDetalleDjango,
   type MapaRankingPais
 } from '../core/api';
-import { Noticia, NivelAdopcion, Pais, Adopcion } from '../core/tipos';
+import { Noticia, NivelAdopcion, Pais, Adopcion, Politica, Proyecto } from '../core/tipos';
 
 interface ProyectoRecienteCard {
   titulo: string;
@@ -353,19 +354,39 @@ function renderizarMatrizPais(
       );
       const regLocal: Adopcion | undefined = adopcionesLocal.find((a) => a.ideaId === idea.id);
 
-      const puntajeVivo =
+      // Buscar proyectos y políticas aprobadas/publicadas locales para este país e idea
+      const proyectosLocalesIdea = obtenerProyectos({ soloPublicados: true, paisIso: pais.iso2 }).filter(
+        (pr: Proyecto) => pr.ideaId === idea.id || (idea.id === 'desalinizacion' && (pr.ideaId.includes('desalin') || pr.titulo.toLowerCase().includes('desal')))
+      );
+      const politicasLocalesIdea = obtenerPoliticas({ soloPublicados: true, paisIso: pais.iso2 }).filter(
+        (po: Politica) => po.ideaId === idea.id || (idea.id === 'desalinizacion' && (po.ideaId.includes('desalin') || po.titulo.toLowerCase().includes('desal')))
+      );
+
+      let puntajeVivo =
         regApi !== undefined
           ? regApi.nivel
           : regMapa && regMapa.puntaje !== null
             ? regMapa.puntaje
-            : null;
+            : regLocal !== undefined
+              ? regLocal.puntajeEscala11
+              : null;
 
-      const nivelActual: NivelAdopcion =
+      let nivelActual: NivelAdopcion =
         puntajeVivo !== null
           ? nivelDesdePuntajeEscala(puntajeVivo)
           : regLocal
             ? regLocal.nivel
             : 0;
+
+      // Si hay leyes o proyectos publicados locales para esta idea, asegurar que suba el nivel y puntaje
+      if (politicasLocalesIdea.length > 0 || proyectosLocalesIdea.length > 0) {
+        const tieneNacionalVigente = politicasLocalesIdea.some((p: Politica) => p.ambito === 'nacional' && p.vigencia === 'vigente');
+        const nivelCalculado: NivelAdopcion = tieneNacionalVigente ? 3 : (politicasLocalesIdea.length > 0 ? 3 : 2);
+        if (nivelCalculado > nivelActual) {
+          nivelActual = nivelCalculado;
+          puntajeVivo = nivelCalculado >= 3 ? 4 : 2;
+        }
+      }
 
       const celdas = [0, 1, 2, 3, 4]
         .map((n) => {
@@ -399,7 +420,20 @@ function renderizarMatrizPais(
     })
     .join('');
 
-  // Evidencias desde API (/api/iniciativas/) o fallback local
+  // Evidencias combinadas desde API (/api/iniciativas/) y base de datos local aprobada
+  const evidenciasLocales = [
+    ...obtenerPoliticas({ soloPublicados: true, paisIso: pais.iso2 }).map((po: Politica) => ({
+      tipo: 'politica' as const,
+      titulo: po.titulo,
+      noticiaSlug: po.slug
+    })),
+    ...obtenerProyectos({ soloPublicados: true, paisIso: pais.iso2 }).map((pr: Proyecto) => ({
+      tipo: 'proyecto' as const,
+      titulo: pr.titulo,
+      noticiaSlug: pr.slug
+    }))
+  ];
+
   const evidenciasApi = (iniciativasApi || [])
     .filter((ini) => {
       const codeMatch =
@@ -407,19 +441,29 @@ function renderizarMatrizPais(
         ini.pais_nombre?.toLowerCase() === pais.nombre.toLowerCase();
       return codeMatch;
     })
-    .slice(0, 6)
     .map((ini) => ({
-      tipo: String(ini.capa).toUpperCase() === 'POLITICA' ? 'politica' : 'proyecto',
+      tipo: String(ini.capa).toUpperCase() === 'POLITICA' ? ('politica' as const) : ('proyecto' as const),
       titulo: ini.titulo,
       noticiaSlug: ini.slug
     }));
 
-  const todasEvidencias =
-    evidenciasApi.length > 0
-      ? evidenciasApi
-      : adopcionesLocal.flatMap((a) =>
-          a.evidencias.map((ev) => ({ ...ev, ideaId: a.ideaId, nivel: a.nivel }))
-        );
+  const mapaEvidencias = new Map<string, { tipo: 'politica' | 'proyecto'; titulo: string; noticiaSlug: string }>();
+  evidenciasLocales.forEach((ev) => mapaEvidencias.set(ev.noticiaSlug || ev.titulo, ev));
+  evidenciasApi.forEach((ev) => {
+    if (!mapaEvidencias.has(ev.noticiaSlug || ev.titulo)) {
+      mapaEvidencias.set(ev.noticiaSlug || ev.titulo, ev);
+    }
+  });
+  if (mapaEvidencias.size === 0) {
+    adopcionesLocal.flatMap((a) => a.evidencias).forEach((ev) => {
+      mapaEvidencias.set(ev.noticiaSlug || ev.titulo, {
+        tipo: ev.tipo === 'politica' ? 'politica' : 'proyecto',
+        titulo: ev.titulo,
+        noticiaSlug: ev.noticiaSlug
+      });
+    });
+  }
+  const todasEvidencias = Array.from(mapaEvidencias.values()).slice(0, 6);
 
   const evidenciasHtml =
     todasEvidencias.length > 0
@@ -613,10 +657,17 @@ export async function inicializarHome(mainEl: HTMLElement, onRedirect?: () => vo
   });
   const rankingMapaInicial = rankingPorIdea['cosecha_lluvia'] || null;
 
-  const ultimasNoticias: Noticia[] =
-    noticiasApi && noticiasApi.length > 0
-      ? noticiasApi.slice(0, 4).map(mapearNoticiaDjango)
-      : obtenerNoticias().slice(0, 4);
+  const noticiasLocales = obtenerNoticias().filter((n) => n.estadoPublicacion === 'publicado');
+  let noticiasCombinadas: Noticia[] = [];
+  if (noticiasApi && noticiasApi.length > 0) {
+    const apiMapeadas = noticiasApi.map(mapearNoticiaDjango);
+    const slugsApi = new Set(apiMapeadas.map((n) => n.slug));
+    const localesNuevas = noticiasLocales.filter((n) => !slugsApi.has(n.slug));
+    noticiasCombinadas = [...localesNuevas, ...apiMapeadas];
+  } else {
+    noticiasCombinadas = noticiasLocales;
+  }
+  const ultimasNoticias: Noticia[] = noticiasCombinadas.slice(0, 4);
 
   const paisesLocal = obtenerPaises();
   const paises: Pais[] =

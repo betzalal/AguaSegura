@@ -767,10 +767,16 @@ export async function inicializarNoticias(mainEl: HTMLElement): Promise<void> {
     fetchOrganizaciones()
   ]);
 
-  const todasLasNoticias =
-    noticiasApi && noticiasApi.length > 0
-      ? noticiasApi.map(mapearNoticiaApi)
-      : obtenerNoticias();
+  const noticiasLocales = obtenerNoticias().filter((n) => n.estadoPublicacion === 'publicado');
+  let todasLasNoticias: Noticia[] = [];
+  if (noticiasApi && noticiasApi.length > 0) {
+    const apiMapeadas = noticiasApi.map(mapearNoticiaApi);
+    const slugsApi = new Set(apiMapeadas.map((n) => n.slug));
+    const localesNuevas = noticiasLocales.filter((n) => !slugsApi.has(n.slug));
+    todasLasNoticias = [...localesNuevas, ...apiMapeadas];
+  } else {
+    todasLasNoticias = noticiasLocales;
+  }
   const totalArticulosBD = todasLasNoticias.length;
   const totalAutoresBD =
     obtenerUsuarios().length +

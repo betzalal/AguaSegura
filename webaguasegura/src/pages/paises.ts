@@ -22,6 +22,7 @@ import {
   obtenerPaises,
   obtenerProyectos,
   obtenerPoliticas,
+  obtenerNoticias,
   obtenerConfigSitio
 } from '../core/db';
 import {
@@ -274,6 +275,21 @@ export function inicializarPaises(mainEl: HTMLElement): void {
     a.paisNombre.localeCompare(b.paisNombre, 'es')
   );
 
+  const noticiasLocales = obtenerNoticias({ soloPublicadas: true });
+  const proyectosLocales = obtenerProyectos({ soloPublicados: true });
+  const politicasLocales = obtenerPoliticas({ soloPublicados: true });
+
+  const paisesConEvidenciaSet = new Set<string>();
+  proyectosLocales.forEach((p) => paisesConEvidenciaSet.add(p.paisIso.toUpperCase()));
+  politicasLocales.forEach((p) => paisesConEvidenciaSet.add(p.paisIso.toUpperCase()));
+
+  const statsIniciales = {
+    noticias: Math.max(informePublicado.estadisticasSemana?.noticiasAnalizadas || 0, noticiasLocales.length),
+    proyectos: Math.max(informePublicado.estadisticasSemana?.proyectosActivos || 0, proyectosLocales.length),
+    politicas: Math.max(informePublicado.estadisticasSemana?.politicasVigentes || 0, politicasLocales.length),
+    paisesEvidencia: Math.max(informePublicado.estadisticasSemana?.paisesEnAvance || 0, paisesConEvidenciaSet.size)
+  };
+
   let ideaActiva = 'cosecha_lluvia';
   let filtroPaisIso = 'TODOS';
   let datosApi: DatosPaisesApi | undefined;
@@ -337,19 +353,19 @@ export function inicializarPaises(mainEl: HTMLElement): void {
 
             <div class="as-ai-weekly-stats">
               <div class="as-ai-weekly-stat">
-                <strong>${informePublicado.estadisticasSemana.noticiasAnalizadas}</strong>
+                <strong id="ai-stat-noticias">${statsIniciales.noticias}</strong>
                 <span>Historias analizadas</span>
               </div>
               <div class="as-ai-weekly-stat">
-                <strong>${informePublicado.estadisticasSemana.proyectosActivos}</strong>
+                <strong id="ai-stat-proyectos">${statsIniciales.proyectos}</strong>
                 <span>Proyectos activos</span>
               </div>
               <div class="as-ai-weekly-stat">
-                <strong>${informePublicado.estadisticasSemana.politicasVigentes}</strong>
+                <strong id="ai-stat-politicas">${statsIniciales.politicas}</strong>
                 <span>Políticas vigentes</span>
               </div>
               <div class="as-ai-weekly-stat">
-                <strong>${informePublicado.estadisticasSemana.paisesEnAvance}/12</strong>
+                <strong id="ai-stat-paises">${statsIniciales.paisesEvidencia}/${paises.length || 12}</strong>
                 <span>Países con evidencia</span>
               </div>
             </div>
@@ -582,6 +598,43 @@ export function inicializarPaises(mainEl: HTMLElement): void {
         .map((d) => renderTarjetaDiagnosticoPais(d, datosApi))
         .join('');
     }
+
+    // Actualizar contadores dinámicos del informe semanal con datos unificados
+    const notSet = new Set<string>();
+    noticiasLocales.forEach((n) => notSet.add(n.slug || n.id));
+    (noticiasRes || []).forEach((n) => notSet.add(n.slug || String(n.id)));
+
+    const prySet = new Set<string>();
+    proyectosLocales.forEach((p) => prySet.add(p.slug || p.codigo || p.id));
+    (iniciativasRes || [])
+      .filter((i) => String(i.capa).toUpperCase() !== 'POLITICA')
+      .forEach((i) => prySet.add(i.slug || i.codigo || String(i.id)));
+
+    const polSet = new Set<string>();
+    politicasLocales.forEach((p) => polSet.add(p.slug || p.codigo || p.id));
+    (iniciativasRes || [])
+      .filter((i) => String(i.capa).toUpperCase() === 'POLITICA')
+      .forEach((i) => polSet.add(i.slug || i.codigo || String(i.id)));
+
+    const pEvidSet = new Set<string>();
+    proyectosLocales.forEach((p) => pEvidSet.add(p.paisIso.toUpperCase()));
+    politicasLocales.forEach((p) => pEvidSet.add(p.paisIso.toUpperCase()));
+    (iniciativasRes || []).forEach((i) => {
+      if (i.codigo) {
+        const m = i.codigo.match(/-(BO|PE|BR|CL|CO|AR|UY|PY|EC|VE|GY|SR)-/i);
+        if (m) pEvidSet.add(m[1].toUpperCase());
+      }
+    });
+
+    const elNot = document.getElementById('ai-stat-noticias');
+    const elPry = document.getElementById('ai-stat-proyectos');
+    const elPol = document.getElementById('ai-stat-politicas');
+    const elPai = document.getElementById('ai-stat-paises');
+
+    if (elNot) elNot.textContent = String(notSet.size);
+    if (elPry) elPry.textContent = String(prySet.size);
+    if (elPol) elPol.textContent = String(polSet.size);
+    if (elPai) elPai.textContent = `${pEvidSet.size}/${paises.length || 12}`;
   });
 }
 

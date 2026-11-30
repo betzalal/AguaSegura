@@ -68,5 +68,15 @@
     "icono": "activity",
     "orden": 7,
     "activo": true
+  },
+  {
+    "id": "desalinizacion",
+    "slug": "desalinizacion",
+    "nombre": "Desalinización y nuevas fuentes",
+    "descripcion": "Plantas desaladoras de agua de mar y tratamiento de salmuera para consumo humano, minería y agricultura costera.",
+    "peso": 1.3,
+    "icono": "waves",
+    "orden": 8,
+    "activo": true
   }
 ]

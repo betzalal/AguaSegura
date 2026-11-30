@@ -24,6 +24,7 @@ function inferIdeaId(punto, iniciativa) {
 
   if (normalized.includes('lluvia') || normalized.includes('cosecha')) return 'cosecha_lluvia';
   if (normalized.includes('riego') || normalized.includes('goteo')) return 'riego_goteo';
+  if (normalized.includes('desalin') || normalized.includes('desala')) return 'desalinizacion';
   if (normalized.includes('filtra') || normalized.includes('potabili')) return 'filtracion_domestica';
   if (normalized.includes('saneamiento')) return 'saneamiento_comunitario';
   if (normalized.includes('reuso') || normalized.includes('tratamiento')) return 'reuso_aguas';

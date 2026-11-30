@@ -177,30 +177,38 @@ onMounted(async () => {
     }
   }
 
+  // Calcular total de proyectos y políticas unificando Django BD y local
+  const iniciativasSet = new Set<string>();
+  proyectosLocal.forEach((p) => iniciativasSet.add(p.slug || p.codigo || p.id));
+  politicasLocal.forEach((p) => iniciativasSet.add(p.slug || p.codigo || p.id));
+
   if (iniciativasDjango && iniciativasDjango.length > 0) {
-    const proyPol = iniciativasDjango.filter((ini) => {
-      const c = String(ini.capa || '').toUpperCase();
-      return c === 'PROYECTO' || c === 'POLITICA';
+    iniciativasDjango.forEach((ini) => {
+      iniciativasSet.add(ini.slug || ini.codigo || String(ini.id));
     });
-    totalProyectosPoliticas.value = proyPol.length > 0 ? proyPol.length : iniciativasDjango.length;
   } else if (mapaPoints.ok && mapaPoints.data) {
     const pts = mapaPoints.data.items || mapaPoints.data.data || [];
     if (Array.isArray(pts) && pts.length > 0) {
-      const proyPol = pts.filter((pt) => pt.capa === 'proyectos' || pt.capa === 'politicas');
-      totalProyectosPoliticas.value = proyPol.length > 0 ? proyPol.length : pts.length;
+      pts.forEach((pt: any) => {
+        iniciativasSet.add(pt.codigo || pt.id || pt.titulo);
+      });
     }
   }
+  totalProyectosPoliticas.value = iniciativasSet.size;
 
   if (mapaIdeas.ok && mapaIdeas.data) {
     const listaIdeas = mapaIdeas.data.items || mapaIdeas.data.data || [];
     if (Array.isArray(listaIdeas) && listaIdeas.length > 0) {
-      totalSolucionesComparadas.value = listaIdeas.length;
+      totalSolucionesComparadas.value = Math.max(ideasLocal.length, listaIdeas.length);
     }
   }
 
+  const orgsSet = new Set<string>();
+  organizacionesLocal.forEach((o) => orgsSet.add(o.nombre.toLowerCase().trim()));
   if (orgsDjango && orgsDjango.length > 0) {
-    totalInstituciones.value = orgsDjango.length;
+    orgsDjango.forEach((o) => orgsSet.add(o.nombre.toLowerCase().trim()));
   }
+  totalInstituciones.value = Math.max(organizacionesLocal.length, orgsSet.size);
 });
 </script>
 

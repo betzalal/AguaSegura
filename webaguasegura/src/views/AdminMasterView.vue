@@ -24,7 +24,9 @@ import {
   crearOrganizacionPorAdmin,
   eliminarOrganizacionPorId,
   obtenerAuditoria,
-  obtenerPaises
+  obtenerPaises,
+  limpiarBaseDeDatosA0,
+  restaurarDatosDemo
 } from '../core/db';
 import { ETIQUETAS_ROL } from '../core/roles';
 import type { Usuario, RolUsuario, Proyecto, Politica, Noticia, SolicitudRol, Organizacion, RegistroAuditoria } from '../core/tipos';
@@ -105,6 +107,27 @@ function onDesbloquear() {
 function onBloquear() {
   bloquearMasterAdmin();
   estaDesbloqueado.value = false;
+}
+
+function onLimpiarBaseDeDatos() {
+  if (!usuario.value) return;
+  const seguro = confirm(
+    '⚠️ ATENCIÓN: ¿Deseas vaciar todas las noticias, proyectos, políticas y solicitudes de prueba para dejar la Base de Datos limpia en 0?\n\n(Se mantendrán intactos los 12 países, categorías hídricas y tu cuenta Superadmin).'
+  );
+  if (!seguro) return;
+
+  limpiarBaseDeDatosA0(usuario.value);
+  recargarTodo();
+  notificar('🧹 Base de datos limpiada con éxito a 0. Lista para cargar proyectos reales.', 'info');
+}
+
+function onRestaurarDemo() {
+  if (!usuario.value) return;
+  if (confirm('¿Restaurar los datos de demostración iniciales?')) {
+    restaurarDatosDemo(usuario.value);
+    recargarTodo();
+    notificar('Datos de prueba restaurados.');
+  }
 }
 
 // ============================================================================
@@ -474,7 +497,24 @@ function onCambiarEstadoOrg(id: string, nuevoEstado: 'aprobada' | 'rechazada') {
             </div>
           </div>
 
-          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+            <button
+              type="button"
+              class="as-btn as-btn--danger as-btn--sm"
+              style="background:#dc2626;color:#ffffff;font-weight:700;"
+              title="Vaciar contenidos de prueba y empezar desde cero"
+              @click="onLimpiarBaseDeDatos"
+            >
+              🧹 Dejar BD en Cero
+            </button>
+            <button
+              type="button"
+              class="as-btn as-btn--ghost-light as-btn--sm"
+              title="Restaurar datos iniciales de demostración"
+              @click="onRestaurarDemo"
+            >
+              ↺ Demo
+            </button>
             <RouterLink to="/post-editor" class="as-btn as-btn--primary as-btn--sm">
               ✍️ Post Editor
             </RouterLink>
