@@ -87,6 +87,7 @@ watch(
   () => {
     isMobileOpen.value = false;
     isUserMenuOpen.value = false;
+    document.body.classList.remove('is-reading-book-scrolled');
     actualizarVisibilidadPorScroll();
   }
 );

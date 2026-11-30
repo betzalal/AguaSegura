@@ -45,6 +45,7 @@ import {
   type DocumentoBibliotecaDjango
 } from '../core/api';
 import { guardarPdfEnIdb, obtenerCualquierPdfDeIdb } from '../core/idb-storage';
+import { montarLectorPdfMinimalista } from '../modules/lector-pdf/lector-pdf';
 
 function mapearDocumentoBibliotecaApi(d: DocumentoBibliotecaDjango, idx: number): ItemBibliotecaUnificado {
   const numStr = String(idx + 1).padStart(2, '0');
@@ -799,65 +800,38 @@ export function inicializarBiblioteca(mainEl: HTMLElement): () => void {
       pdfUrlParaVisor = item.archivoDescargaUrl;
     }
 
-    const renderizarVisorPdfEnParte5 = (urlPdf: string, nombrePdf: string) => {
+    let instanciaLectorPdf: { destruir: () => void } | null = null;
+
+    const renderizarVisorPdfEnParte5 = async (urlPdf: string, nombrePdf: string) => {
       if (!readerBody) return;
-      if (downloadBtn && urlPdf) {
-        downloadBtn.href = urlPdf;
+      const urlFinal = urlPdf || '/mock/estudio-demo.pdf';
+      if (downloadBtn) {
+        downloadBtn.href = urlFinal;
         downloadBtn.setAttribute('download', nombrePdf);
       }
 
-      if (urlPdf) {
-        readerBody.innerHTML = `
-          <div style="border:1px solid #cbd5e1;border-radius:16px;overflow:hidden;box-shadow:0 18px 45px rgba(15,39,56,0.14);background:#1e293b;">
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;background:#0f2738;color:#ffffff;padding:0.75rem 1.25rem;font-size:0.84rem;">
-              <span>📖 <strong>${escaparTexto(item.titulo)}</strong> · Lectura directa desde Página 1</span>
-              <div style="display:flex;align-items:center;gap:0.75rem;">
-                <label style="cursor:pointer;color:#cbd5e1;font-size:0.76rem;text-decoration:underline;">
-                  Cambiar archivo PDF
-                  <input type="file" id="bib-inline-pdf-replace" accept=".pdf" style="display:none;" />
-                </label>
-                <a href="${escaparTexto(urlPdf)}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;font-weight:700;text-decoration:none;">
-                  Pantalla completa ↗
-                </a>
-              </div>
-            </div>
-            <iframe
-              src="${escaparTexto(urlPdf)}#page=1&view=FitH&toolbar=1&navpanes=0"
-              title="Libro PDF ${escaparTexto(item.titulo)}"
-              style="width:100%;height:1220px;border:0;display:block;background:#ffffff;"
-            ></iframe>
-          </div>
-        `;
-      } else {
-        readerBody.innerHTML = `
-          <div style="border:2px dashed #0284c7;border-radius:16px;padding:3rem 2rem;text-align:center;background:#f0f9ff;">
-            <div style="font-size:2.5rem;margin-bottom:0.75rem;">📖</div>
-            <h3 style="color:#0f2738;margin:0 0 0.5rem;">Abrir Página 1 de «${escaparTexto(item.titulo)}»</h3>
-            <p style="color:#475569;font-size:0.9rem;max-width:520px;margin:0 auto 1.25rem;">
-              Selecciona el archivo PDF de tu equipo una sola vez para guardarlo en la base de datos de alta capacidad (IndexedDB) y leerlo aquí mismo desde la Página 1 al hacer scroll.
-            </p>
-            <label class="as-btn as-btn--primary" style="cursor:pointer;display:inline-flex;align-items:center;gap:0.5rem;">
-              📄 Seleccionar PDF y abrir Página 1 ahora
-              <input type="file" id="bib-inline-pdf-replace" accept=".pdf" style="display:none;" />
-            </label>
-          </div>
-        `;
+      if (instanciaLectorPdf) {
+        instanciaLectorPdf.destruir();
+        instanciaLectorPdf = null;
       }
 
-      readerBody.querySelector('#bib-inline-pdf-replace')?.addEventListener('change', (ev) => {
-        const file = (ev.target as HTMLInputElement).files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = async () => {
-          const dataUrl = String(reader.result);
-          await guardarPdfEnIdb(item.slug, dataUrl, file.name);
-          if (item.noticiaSlug) {
-            await guardarPdfEnIdb(`${item.noticiaSlug}-doc`, dataUrl, file.name);
-          }
-          const blobUrl = URL.createObjectURL(file);
-          renderizarVisorPdfEnParte5(blobUrl, file.name);
-        };
-        reader.readAsDataURL(file);
+      instanciaLectorPdf = await montarLectorPdfMinimalista(readerBody, {
+        url: urlFinal,
+        titulo: item.titulo,
+        nombreArchivoDescarga: nombrePdf,
+        onCambiarArchivo: (file: File) => {
+          const reader = new FileReader();
+          reader.onload = async () => {
+            const dataUrl = String(reader.result);
+            await guardarPdfEnIdb(item.slug, dataUrl, file.name);
+            if (item.noticiaSlug) {
+              await guardarPdfEnIdb(`${item.noticiaSlug}-doc`, dataUrl, file.name);
+            }
+            const blobUrl = URL.createObjectURL(file);
+            renderizarVisorPdfEnParte5(blobUrl, file.name);
+          };
+          reader.readAsDataURL(file);
+        }
       });
     };
 
@@ -926,9 +900,9 @@ export function inicializarBiblioteca(mainEl: HTMLElement): () => void {
     const scrollY = window.scrollY;
     const part4Top = stickyPart4 ? stickyPart4.getBoundingClientRect().top : 999;
 
-    // Cuando el lector baja hacia el libro, el menú superior desaparece y la barra
-    // Parte 4 queda pegada arriba (position: sticky; top: 0) siguiendo toda la lectura
-    const enModoLectura = scrollY > 180 || part4Top <= 12;
+    // Cuando el lector baja hacia el libro, el menú superior se oculta suavemente
+    // para que la barra Parte 4 quede pegada arriba (position: sticky; top: 0)
+    const enModoLectura = scrollY > 260 && (part4Top <= 12 || scrollY > 380);
     document.body.classList.toggle('is-reading-book-scrolled', enModoLectura);
     stickyPart4?.classList.toggle('is-stuck-active', part4Top <= 4);
 
@@ -1004,6 +978,9 @@ export function inicializarBiblioteca(mainEl: HTMLElement): () => void {
     if (footerContainer) footerContainer.style.display = '';
     const header = document.getElementById('site-header');
     if (header) header.classList.remove('as-header-bib-hidden');
+    document.body.classList.remove('is-reading-book-scrolled');
+    window.removeEventListener('scroll', actualizarBarraProgresoLectura);
+    window.removeEventListener('resize', actualizarBarraProgresoLectura);
   };
 
   window.addEventListener('beforeunload', cleanup);

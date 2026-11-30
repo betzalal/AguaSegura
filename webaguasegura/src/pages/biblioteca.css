@@ -27,9 +27,9 @@ body:has(.as-bib-viewport) .as-header {
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-/* Cuando el lector baja a leer el libro, el menú superior se oculta hacia arriba
-   para que la barra Parte 4 ("Continuar a la lectura" + progreso) quede fija arriba */
-body.is-reading-book-scrolled .as-header {
+/* Cuando el lector baja a leer el libro dentro de la biblioteca, el menú superior se oculta suavemente
+   hacia arriba para que la barra Parte 4 ("Continuar a la lectura" + progreso) quede fija arriba */
+body.is-reading-book-scrolled:has(.as-bib-viewport) .as-header {
   transform: translateY(-105%);
   opacity: 0;
   pointer-events: none;
