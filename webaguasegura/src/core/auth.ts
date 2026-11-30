@@ -158,7 +158,7 @@ export function iniciarSesionConCorreo(
   if (!encontrado) {
     return {
       ok: false,
-      error: 'No encontramos una cuenta con ese correo. Puedes crear una gratis o usar los accesos rápidos de prueba.'
+      error: 'No encontramos una cuenta local con ese correo. Si te registraste con Google, haz clic en "Continuar con Google".'
     };
   }
   if (encontrado.estado === 'suspendido') {
@@ -168,8 +168,16 @@ export function iniciarSesionConCorreo(
     };
   }
 
+  // Si la cuenta fue creada con Google y no tiene contraseña local
+  if (!encontrado.contrasena) {
+    return {
+      ok: false,
+      error: `Esta cuenta (${encontrado.correo}) está vinculada a Google. Por favor ingresa haciendo clic en "Continuar con Google".`
+    };
+  }
+
   // Si la cuenta tiene contraseña registrada, verificarla
-  if (encontrado.contrasena && contrasena && encontrado.contrasena !== contrasena) {
+  if (contrasena && encontrado.contrasena !== contrasena) {
     return {
       ok: false,
       error: 'La contraseña ingresada es incorrecta. Por favor verifícala e intenta nuevamente.'

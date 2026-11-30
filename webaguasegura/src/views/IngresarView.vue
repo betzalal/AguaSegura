@@ -304,8 +304,18 @@ onMounted(syncTab);
                 v-if="feedback"
                 class="as-alert"
                 :class="feedback.tipo === 'error' ? 'as-alert--error' : 'as-alert--info'"
+                style="margin-top:1rem;"
               >
-                {{ feedback.mensaje }}
+                <div>{{ feedback.mensaje }}</div>
+                <button
+                  v-if="feedback.mensaje.includes('Google')"
+                  type="button"
+                  class="as-btn as-btn--secondary as-btn--sm"
+                  style="margin-top:0.65rem;width:100%;font-weight:700;"
+                  @click="onGoogleAuth"
+                >
+                  🌐 Iniciar con Google ahora
+                </button>
               </div>
             </div>
           </form>
@@ -350,8 +360,18 @@ onMounted(syncTab);
                 v-if="feedback"
                 class="as-alert"
                 :class="feedback.tipo === 'error' ? 'as-alert--error' : 'as-alert--info'"
+                style="margin-top:1rem;"
               >
-                {{ feedback.mensaje }}
+                <div>{{ feedback.mensaje }}</div>
+                <button
+                  v-if="feedback.mensaje.includes('Google')"
+                  type="button"
+                  class="as-btn as-btn--secondary as-btn--sm"
+                  style="margin-top:0.65rem;width:100%;font-weight:700;"
+                  @click="onGoogleAuth"
+                >
+                  🌐 Iniciar con Google ahora
+                </button>
               </div>
             </div>
           </form>

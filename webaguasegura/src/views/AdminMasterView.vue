@@ -21,6 +21,8 @@ import {
   eliminarPublicacionPorId,
   obtenerOrganizaciones,
   cambiarEstadoOrganizacion,
+  crearOrganizacionPorAdmin,
+  eliminarOrganizacionPorId,
   obtenerAuditoria,
   obtenerPaises
 } from '../core/db';
@@ -308,8 +310,61 @@ const todasLasPublicaciones = computed(() => {
 });
 
 // ============================================================================
-// 4. ORGANIZACIONES
+// 4. ORGANIZACIONES Y ALIANZAS
 // ============================================================================
+const mostrarModalOrg = ref(false);
+const nuevaOrgNombre = ref('');
+const nuevaOrgTipo = ref<Organizacion['tipo']>('institucion');
+const nuevaOrgPaisIso = ref('BO');
+const nuevaOrgLogoUrl = ref('');
+const nuevaOrgWeb = ref('');
+const nuevaOrgContacto = ref('');
+const nuevaOrgDescripcion = ref('');
+const nuevaOrgEstado = ref<'aprobada' | 'pendiente'>('aprobada');
+
+function abrirModalNuevaOrg() {
+  nuevaOrgNombre.value = '';
+  nuevaOrgTipo.value = 'institucion';
+  nuevaOrgPaisIso.value = 'BO';
+  nuevaOrgLogoUrl.value = '';
+  nuevaOrgWeb.value = '';
+  nuevaOrgContacto.value = '';
+  nuevaOrgDescripcion.value = '';
+  nuevaOrgEstado.value = 'aprobada';
+  mostrarModalOrg.value = true;
+}
+
+function onGuardarNuevaOrg() {
+  if (!usuario.value) return;
+  if (!nuevaOrgNombre.value.trim()) {
+    alert('Por favor escribe el nombre de la organización o alianza.');
+    return;
+  }
+  crearOrganizacionPorAdmin({
+    nombre: nuevaOrgNombre.value.trim(),
+    tipo: nuevaOrgTipo.value,
+    paisIso: nuevaOrgPaisIso.value,
+    logoUrl: nuevaOrgLogoUrl.value.trim(),
+    web: nuevaOrgWeb.value.trim(),
+    contacto: nuevaOrgContacto.value.trim(),
+    descripcion: nuevaOrgDescripcion.value.trim(),
+    estado: nuevaOrgEstado.value
+  }, usuario.value);
+
+  mostrarModalOrg.value = false;
+  recargarTodo();
+  notificar(`Organización «${nuevaOrgNombre.value}» registrada exitosamente.`);
+}
+
+function onEliminarOrg(org: Organizacion) {
+  if (!usuario.value) return;
+  if (confirm(`¿Eliminar la organización «${org.nombre}»?`)) {
+    eliminarOrganizacionPorId(org.id, usuario.value);
+    recargarTodo();
+    notificar(`Organización «${org.nombre}» eliminada.`, 'info');
+  }
+}
+
 function onCambiarEstadoOrg(id: string, nuevoEstado: 'aprobada' | 'rechazada') {
   if (!usuario.value) return;
   cambiarEstadoOrganizacion(id, nuevoEstado, usuario.value);
@@ -808,7 +863,23 @@ function onCambiarEstadoOrg(id: string, nuevoEstado: 'aprobada' | 'rechazada') {
         <!-- ================================================================= -->
         <div v-else-if="tabActiva === 'organizaciones'">
           <div class="as-card">
-            <h2 style="font-size:1.35rem;margin:0 0 1rem;">Organizaciones y Alianzas Registradas</h2>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;gap:0.75rem;">
+              <div>
+                <h2 style="font-size:1.35rem;margin:0;">Organizaciones y Alianzas Estratégicas</h2>
+                <p style="font-size:0.84rem;color:#64748b;margin:0.25rem 0 0;">
+                  Administra las redes, ONGs, ministerios y aliados institucionales que forman parte de Agua Segura.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="as-btn as-btn--primary as-btn--sm"
+                style="background:#0284c7;display:flex;align-items:center;gap:0.4rem;"
+                @click="abrirModalNuevaOrg"
+              >
+                ➕ Nueva Organización / Alianza
+              </button>
+            </div>
+
             <div class="as-table-wrap">
               <table class="as-admin-table">
                 <thead>
@@ -823,11 +894,26 @@ function onCambiarEstadoOrg(id: string, nuevoEstado: 'aprobada' | 'rechazada') {
                 </thead>
                 <tbody>
                   <tr v-for="org in organizacionesLista" :key="org.id">
-                    <td><strong>{{ org.nombre }}</strong></td>
+                    <td>
+                      <div style="display:flex;align-items:center;gap:0.65rem;">
+                        <img
+                          v-if="org.logoUrl"
+                          :src="org.logoUrl"
+                          :alt="org.nombre"
+                          style="width:32px;height:32px;object-fit:contain;border-radius:4px;border:1px solid #e2e8f0;"
+                        />
+                        <div>
+                          <strong>{{ org.nombre }}</strong>
+                          <div v-if="org.descripcion" style="font-size:0.75rem;color:#64748b;max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                            {{ org.descripcion }}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
                     <td><span class="as-badge as-badge--proyecto">{{ org.tipo }}</span></td>
                     <td><strong>{{ org.paisIso }}</strong></td>
                     <td style="font-size:0.8rem;">
-                      {{ org.contacto }}<br />
+                      <div v-if="org.contacto">{{ org.contacto }}</div>
                       <a v-if="org.web" :href="org.web" target="_blank" rel="noopener" style="color:#0284c7;text-decoration:underline;">{{ org.web }}</a>
                     </td>
                     <td>
@@ -836,7 +922,7 @@ function onCambiarEstadoOrg(id: string, nuevoEstado: 'aprobada' | 'rechazada') {
                       </span>
                     </td>
                     <td>
-                      <div style="display:flex;gap:0.35rem;">
+                      <div style="display:flex;gap:0.35rem;align-items:center;">
                         <button
                           v-if="org.estado !== 'aprobada'"
                           type="button"
@@ -849,11 +935,20 @@ function onCambiarEstadoOrg(id: string, nuevoEstado: 'aprobada' | 'rechazada') {
                         <button
                           v-if="org.estado !== 'rechazada'"
                           type="button"
-                          class="as-btn as-btn--danger as-btn--sm"
-                          style="font-size:0.75rem;padding:0.25rem 0.55rem;"
+                          class="as-btn as-btn--secondary as-btn--sm"
+                          style="font-size:0.75rem;padding:0.25rem 0.55rem;color:#d97706;"
                           @click="onCambiarEstadoOrg(org.id, 'rechazada')"
                         >
-                          ❌ Rechazar
+                          ⏸️ Pausar
+                        </button>
+                        <button
+                          type="button"
+                          class="as-btn as-btn--danger as-btn--sm"
+                          style="font-size:0.75rem;padding:0.25rem 0.55rem;"
+                          title="Eliminar organización"
+                          @click="onEliminarOrg(org)"
+                        >
+                          🗑️
                         </button>
                       </div>
                     </td>
@@ -931,6 +1026,113 @@ function onCambiarEstadoOrg(id: string, nuevoEstado: 'aprobada' | 'rechazada') {
             Guardar Países
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- MODAL PARA NUEVA ORGANIZACIÓN / ALIANZA ESTRATÉGICA -->
+    <div v-if="mostrarModalOrg" class="as-modal-backdrop" @click.self="mostrarModalOrg = false">
+      <div class="as-modal-content" style="max-width: 580px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+          <h3 style="margin:0;font-size:1.2rem;color:#0f2738;">
+            🏢 Registrar Nueva Organización / Alianza
+          </h3>
+          <button type="button" class="as-btn as-btn--secondary as-btn--sm" style="padding:0.2rem 0.5rem;" @click="mostrarModalOrg = false">
+            ✕
+          </button>
+        </div>
+
+        <form @submit.prevent="onGuardarNuevaOrg">
+          <div class="as-form-group" style="margin-bottom:0.75rem;">
+            <label class="as-label">Nombre de la Organización / Alianza *</label>
+            <input
+              v-model="nuevaOrgNombre"
+              type="text"
+              class="as-input"
+              required
+              placeholder="Ej. Red Agua Bolivia / UNICEF Sudamérica / MMAyA"
+            />
+          </div>
+
+          <div class="as-grid-2" style="gap:0.75rem;margin-bottom:0.75rem;">
+            <div class="as-form-group">
+              <label class="as-label">Tipo de Entidad *</label>
+              <select v-model="nuevaOrgTipo" class="as-select" required>
+                <option value="institucion">Institución / Red</option>
+                <option value="gobierno">Gobierno / Ministerio</option>
+                <option value="fundacion">Fundación / ONG</option>
+                <option value="empresa">Empresa / Sector Privado</option>
+                <option value="colaborador">Colaborador / Alianza</option>
+              </select>
+            </div>
+            <div class="as-form-group">
+              <label class="as-label">País Sede *</label>
+              <select v-model="nuevaOrgPaisIso" class="as-select" required>
+                <option v-for="p in paises" :key="p.iso2" :value="p.iso2">
+                  {{ p.bandera }} {{ p.nombre }} ({{ p.iso2 }})
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="as-grid-2" style="gap:0.75rem;margin-bottom:0.75rem;">
+            <div class="as-form-group">
+              <label class="as-label">Sitio Web Oficial</label>
+              <input
+                v-model="nuevaOrgWeb"
+                type="url"
+                class="as-input"
+                placeholder="https://..."
+              />
+            </div>
+            <div class="as-form-group">
+              <label class="as-label">Contacto / Correo</label>
+              <input
+                v-model="nuevaOrgContacto"
+                type="text"
+                class="as-input"
+                placeholder="contacto@organizacion.org"
+              />
+            </div>
+          </div>
+
+          <div class="as-form-group" style="margin-bottom:0.75rem;">
+            <label class="as-label">URL del Logotipo (opcional)</label>
+            <input
+              v-model="nuevaOrgLogoUrl"
+              type="url"
+              class="as-input"
+              placeholder="https://.../logo.png"
+            />
+          </div>
+
+          <div class="as-form-group" style="margin-bottom:1rem;">
+            <label class="as-label">Descripción / Alcance en Agua Segura</label>
+            <textarea
+              v-model="nuevaOrgDescripcion"
+              rows="2"
+              class="as-textarea"
+              placeholder="Enfoque de trabajo, proyectos que apoya, cuencas donde interviene..."
+            />
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e2e8f0;padding-top:1rem;">
+            <div style="display:flex;align-items:center;gap:0.4rem;">
+              <label style="font-size:0.82rem;font-weight:600;color:#334155;">Estado inicial:</label>
+              <select v-model="nuevaOrgEstado" class="as-select" style="padding:0.25rem 0.5rem;font-size:0.8rem;">
+                <option value="aprobada">✅ Aprobada (Pública)</option>
+                <option value="pendiente">⏳ Pendiente</option>
+              </select>
+            </div>
+            <div style="display:flex;gap:0.5rem;">
+              <button type="button" class="as-btn as-btn--secondary as-btn--sm" @click="mostrarModalOrg = false">
+                Cancelar
+              </button>
+              <button type="submit" class="as-btn as-btn--primary as-btn--sm" style="background:#0284c7;">
+                Guardar Organización
+              </button>
+            </div>
+          </div>
+        </form>
       </div>
     </div>
   </div>

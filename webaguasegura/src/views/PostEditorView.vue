@@ -159,10 +159,12 @@ function cambiarModo(nuevoModo: PayloadPostEditor['modo']) {
   escogerTipo.value = nuevoModo === 'politica' ? 'leyes_decretos' : 'cosecha_lluvia';
 }
 
-function actualizarPais(nuevoPais: PaisGeoInfo) {
+function actualizarPais(nuevoPais: PaisGeoInfo, reasignarCoordenadas = false) {
   paisActual.value = nuevoPais;
-  latitud.value = nuevoPais.lat;
-  longitud.value = nuevoPais.lng;
+  if (reasignarCoordenadas) {
+    latitud.value = nuevoPais.lat;
+    longitud.value = nuevoPais.lng;
+  }
   if (!nombreLugar.value || nombreLugar.value === 'Ubicación verificada') {
     nombreLugar.value = nuevoPais.nombre;
   }
@@ -346,7 +348,7 @@ function onMinimapaConfirmado(data: { lat: number; lng: number; pais: PaisGeoInf
       longitud: data.lng
     };
   } else {
-    actualizarPais(data.pais);
+    actualizarPais(data.pais, false);
     latitud.value = data.lat;
     longitud.value = data.lng;
     nombreLugar.value = data.nombreLugar;
@@ -597,7 +599,7 @@ onUnmounted(() => {
             :audio-palabras="audioMeta.palabras"
             @update:codigo="codigo = $event"
             @update:slug="slug = $event; slugEditadoManual = true"
-            @update:pais="actualizarPais"
+            @update:pais="actualizarPais($event, true)"
             @update:nombre-lugar="nombreLugar = $event"
             @update:latitud="latitud = $event"
             @update:longitud="longitud = $event"

@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import {
   CATALOGO_PAISES_GEO,
   obtenerInfoPais,
-  resolverPaisYLugarPorCoordenadas,
   type PaisGeoInfo
 } from '../../core/geo-ip';
 import {
@@ -87,17 +86,6 @@ function onPaisChange(event: Event) {
   emit('update:pais', info);
   emit('update:latitud', info.lat);
   emit('update:longitud', info.lng);
-}
-
-async function onLatLngManualChange() {
-  const lat = Number(props.latitud);
-  const lng = Number(props.longitud);
-  if (Number.isNaN(lat) || Number.isNaN(lng)) return;
-  const { pais, nombreLugar } = await resolverPaisYLugarPorCoordenadas(lat, lng);
-  emit('update:pais', pais);
-  if (!props.nombreLugar || props.nombreLugar === 'Ubicación verificada') {
-    emit('update:nombreLugar', nombreLugar);
-  }
 }
 
 function agregarUbicacionExtra() {
@@ -209,7 +197,6 @@ function eliminarFuenteExtra(index: number) {
             required
             :value="latitud"
             @input="emit('update:latitud', parseFloat(($event.target as HTMLInputElement).value) || 0)"
-            @change="onLatLngManualChange"
           />
         </div>
         <div>
@@ -221,7 +208,6 @@ function eliminarFuenteExtra(index: number) {
             required
             :value="longitud"
             @input="emit('update:longitud', parseFloat(($event.target as HTMLInputElement).value) || 0)"
-            @change="onLatLngManualChange"
           />
         </div>
       </div>

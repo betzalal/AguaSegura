@@ -983,6 +983,31 @@ export function cambiarEstadoOrganizacion(
   }
 }
 
+export function crearOrganizacionPorAdmin(
+  datos: Omit<Organizacion, 'id'>,
+  admin: Usuario
+): Organizacion {
+  const lista = leerColeccion<Organizacion[]>('organizaciones', ORGANIZACIONES_INICIALES);
+  const nueva: Organizacion = {
+    ...datos,
+    id: `org-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`
+  };
+  lista.unshift(nueva);
+  guardarColeccion('organizaciones', lista);
+  registrarAuditoria(admin.uid, admin.nombre, 'ORG_CREADA_ADMIN', 'organizaciones', nueva.id, nueva.nombre);
+  return nueva;
+}
+
+export function eliminarOrganizacionPorId(id: string, admin: Usuario): boolean {
+  let lista = leerColeccion<Organizacion[]>('organizaciones', ORGANIZACIONES_INICIALES);
+  const org = lista.find((o) => o.id === id);
+  if (!org) return false;
+  lista = lista.filter((o) => o.id !== id);
+  guardarColeccion('organizaciones', lista);
+  registrarAuditoria(admin.uid, admin.nombre, 'ORG_ELIMINADA', 'organizaciones', id, org.nombre);
+  return true;
+}
+
 export function guardarSuscriptor(datos: {
   nombre: string;
   apellido: string;
@@ -1145,10 +1170,40 @@ export function resolverSolicitudRol(
     const usr = usuarios.find((u) => u.uid === sol.uid);
     if (usr) {
       usr.rol = 'colaborador_pais';
+      usr.institucion = sol.institucion || usr.institucion;
       if (!usr.paisesAsignados.includes(sol.paisIso)) {
         usr.paisesAsignados.push(sol.paisIso);
       }
       guardarColeccion('usuarios', usuarios);
+    }
+
+    // Registrar o aprobar automáticamente la Organización/Alianza en la colección
+    if (sol.institucion && sol.institucion.trim()) {
+      const nombreOrg = sol.institucion.trim();
+      const orgs = leerColeccion<Organizacion[]>('organizaciones', ORGANIZACIONES_INICIALES);
+      const existeOrg = orgs.find(
+        (o) => o.nombre.toLowerCase() === nombreOrg.toLowerCase() && o.paisIso.toLowerCase() === sol.paisIso.toLowerCase()
+      );
+      if (!existeOrg) {
+        const nuevaOrg: Organizacion = {
+          id: `org-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+          nombre: nombreOrg,
+          tipo: 'institucion',
+          paisIso: sol.paisIso,
+          logoUrl: '',
+          descripcion: `Organización e institución aliada representada por ${sol.usuarioNombre}. ${sol.motivo ? 'Enfoque: ' + sol.motivo : ''}`.trim(),
+          web: sol.enlaceRespaldo && sol.enlaceRespaldo.startsWith('http') ? sol.enlaceRespaldo : '',
+          contacto: sol.usuarioCorreo,
+          estado: 'aprobada',
+          solicitadoPor: sol.uid
+        };
+        orgs.unshift(nuevaOrg);
+        guardarColeccion('organizaciones', orgs);
+        registrarAuditoria(admin.uid, admin.nombre, 'ORG_AUTO_CREADA', 'organizaciones', nuevaOrg.id, nuevaOrg.nombre);
+      } else if (existeOrg.estado !== 'aprobada') {
+        existeOrg.estado = 'aprobada';
+        guardarColeccion('organizaciones', orgs);
+      }
     }
   }
   registrarAuditoria(admin.uid, admin.nombre, `SOLICITUD_ROL_${estado.toUpperCase()}`, 'solicitudes_rol', id, `${sol.usuarioCorreo} -> ${sol.paisIso}`);
