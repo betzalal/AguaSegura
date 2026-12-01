@@ -61,7 +61,7 @@ class EditorialPermisosYSubidaTests(APITestCase):
         self.client.force_authenticate(user=self.colab_bo)
         res = self.client.post('/api/noticias/', self.payload_base, format='json')
         self.assertEqual(res.status_code, 201)
-        self.assertEqual(res.data['estado'], 'borrador')
+        self.assertEqual(Noticia.objects.get(id=res.data['id']).estado, 'borrador')
 
     def test_post_colaborador_otro_pais_403(self):
         self.client.force_authenticate(user=self.colab_bo)
@@ -73,7 +73,7 @@ class EditorialPermisosYSubidaTests(APITestCase):
         self.client.force_authenticate(user=self.editor)
         res = self.client.post('/api/noticias/', self.payload_base, format='json')
         self.assertEqual(res.status_code, 201)
-        self.assertEqual(res.data['estado'], 'publicado')
+        self.assertEqual(Noticia.objects.get(id=res.data['id']).estado, 'publicado')
 
     def test_post_api_key_valida_201(self):
         res = self.client.post(
