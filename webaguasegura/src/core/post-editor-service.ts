@@ -478,10 +478,11 @@ export async function publicarDesdePostEditor(
     audioUrlRemoto = resolveMediaUrl(resNoticia.data.audio_principal_url);
   } else {
     const status = resNoticia.status || 0;
+    const detalle = resNoticia.error ? ` — ${resNoticia.error}` : '';
     if (status === 401 || status === 403) {
-      throw new Error('No autorizado (401/403). Inicia sesión con una cuenta de administrador para guardar en la base de datos.');
+      throw new Error(`No autorizado (${status}). Inicia sesión con una cuenta de administrador para guardar en la base de datos.${detalle}`);
     }
-    throw new Error(`El servidor rechazó el guardado (${status || 'sin conexión'}). Verifica que el backend esté activo.`);
+    throw new Error(`El servidor rechazó el guardado (${status || 'sin conexión'}${detalle}). Verifica que el backend esté activo.`);
   }
 
   if (payload.subirABiblioteca || payload.pdfBase64 || payload.hitosPdf.length > 0) {
