@@ -443,7 +443,20 @@ export async function publicarDesdePostEditor(
     titulo: payload.titulo,
     slug: payload.slug,
     bajada_resumen: payload.bajadaResumen.slice(0, 300),
+    resumen_tarjeta: (payload.resumenTarjeta90 || payload.bajadaResumen).slice(0, 90),
     contenido: htmlConGaleria,
+    entidad_responsable: payload.entidadResponsable || '',
+    puntos: todasUbicaciones.map((u, idx) => ({
+      nombre: u.nombreLugar,
+      latitud: u.latitud,
+      longitud: u.longitud,
+      orden: idx
+    })),
+    fuentes: fuentesCompletas.map((f, idx) => ({
+      nombre: f.titulo,
+      url: f.url,
+      orden: idx
+    })),
     pie_foto: portadaBloque?.pie || payload.nombreLugar,
     foto_portada_base64: portadaDataUrl || null,
     imagenes_bloques: payload.bloquesImagenes,
