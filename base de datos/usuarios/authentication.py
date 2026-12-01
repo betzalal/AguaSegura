@@ -74,6 +74,9 @@ class FirebaseAuthentication(authentication.BaseAuthentication):
 
         return (usuario, decoded_token)
 
+    def authenticate_header(self, request):
+        return 'Bearer realm="api"'
+
 
 class ApiKeyAuthentication(authentication.BaseAuthentication):
     """
@@ -93,3 +96,6 @@ class ApiKeyAuthentication(authentication.BaseAuthentication):
         api_key.ultimo_uso = timezone.now()
         api_key.save(update_fields=['ultimo_uso'])
         return (api_key, None)
+
+    def authenticate_header(self, request):
+        return 'ApiKey realm="api"'

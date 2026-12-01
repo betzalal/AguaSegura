@@ -164,9 +164,9 @@ CORS_ALLOW_HEADERS = list(default_headers) + [
 # Django REST Framework
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.SessionAuthentication',
         'usuarios.authentication.FirebaseAuthentication',
         'usuarios.authentication.ApiKeyAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.AllowAny',

@@ -220,7 +220,9 @@ class NoticiaListSerializer(serializers.ModelSerializer):
         return portada.archivo.url if portada and portada.archivo else None
 
     def get_audio_principal_url(self, obj):
-        audio = obj.audio_principal
+        audio = getattr(obj, 'audio_principal', None)
+        if not audio and hasattr(obj, 'audios'):
+            audio = obj.audios.filter(es_principal=True).first() or obj.audios.first()
         return audio.archivo.url if audio and audio.archivo else None
 
     def get_tiene_audio(self, obj):
@@ -295,7 +297,9 @@ class NoticiaDetalleSerializer(serializers.ModelSerializer):
         return portada.archivo.url if portada and portada.archivo else None
 
     def get_audio_principal_url(self, obj):
-        audio = obj.audio_principal
+        audio = getattr(obj, 'audio_principal', None)
+        if not audio and hasattr(obj, 'audios'):
+            audio = obj.audios.filter(es_principal=True).first() or obj.audios.first()
         return audio.archivo.url if audio and audio.archivo else None
 
     def get_tiene_video(self, obj):
