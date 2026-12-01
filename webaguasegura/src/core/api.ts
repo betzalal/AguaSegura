@@ -444,7 +444,7 @@ export function apiGet<T>(path: string, timeoutMs = 3500): Promise<ApiResult<T>>
 export function apiPost<T>(
   path: string,
   body: unknown,
-  timeoutMs = 5000
+  timeoutMs = 30000
 ): Promise<ApiResult<T>> {
   const url = path.startsWith('http') ? path : `${API_BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
   return requestJson<T>(url, {
