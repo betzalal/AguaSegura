@@ -11,6 +11,12 @@ yarn-debug.log*
 **/*.egg-info/
 .pytest_cache/
 
+# SQLite Databases (NUNCA subir ni sobrescribir BD de producción)
+**/*.sqlite3
+**/*.sqlite3-wal
+**/*.sqlite3-shm
+**/db.sqlite3
+
 # Secrets & Credentials (CRITICO: NUNCA SUBIR CLAVES REALES)
 **/firebase-credentials.json
 **/.env

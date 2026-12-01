@@ -8,10 +8,11 @@ firebase-credentials.json
 .env
 *.env
 
-# SQLite / Database
-# (Descomenta la siguiente linea si prefieres que la base local no se suba)
-# *.sqlite3
-# db.sqlite3
+# SQLite / Database (NUNCA subir a Git para evitar pisar producción)
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+db.sqlite3
 
 # Media files
 media/
