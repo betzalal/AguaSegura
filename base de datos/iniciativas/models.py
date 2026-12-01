@@ -136,6 +136,14 @@ class Iniciativa(models.Model):
                 'escoger': 'Si la capa es Política, debes seleccionar un tipo de política válido.'
             })
 
+    def save(self, *args, **kwargs):
+        if not self.codigo:
+            from editorial.models import generar_codigo
+            prefijo = 'POL' if self.capa == 'POLITICA' else 'PRY'
+            pais_iso = self.pais.codigo_iso if self.pais else 'XX'
+            self.codigo = generar_codigo(prefijo, pais_iso, Iniciativa)
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"[{self.capa} - {self.get_escoger_display()}] {self.titulo} - {self.pais.nombre}"
 

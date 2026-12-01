@@ -162,3 +162,20 @@ for cat in CATEGORIAS:
         Categoria.objects.create(**cat)
 print("✅ Categorías hídricas oficiales listas.")
 print("\n🎉 BASE DE DATOS COMPLETAMENTE SEMBRADA Y LISTA PARA RECIBIR NOTICIAS E INICIATIVAS.")
+
+# 5. USUARIOS SEMILLA Y API KEY DE SERVICIO (C2)
+from usuarios.models import Usuario, ApiKey, hash_api_key
+
+Usuario.objects.get_or_create(
+    firebase_uid='seed-admin-aguasegura',
+    defaults={'email': 'admin@aguasegura.org', 'nombre_completo': 'Administrador Agua Segura', 'rol': 'admin', 'activo': True}
+)
+Usuario.objects.get_or_create(
+    firebase_uid='seed-editor-aguasegura',
+    defaults={'email': 'editor@aguasegura.org', 'nombre_completo': 'Editor Regional Agua Segura', 'rol': 'editor', 'activo': True}
+)
+ApiKey.objects.get_or_create(
+    hash_clave=hash_api_key('aguasegura-hermes-service-key-2026'),
+    defaults={'nombre': 'Hermes Bot Editorial', 'rol': 'editor', 'activo': True}
+)
+print("✅ Usuarios semilla (admin, editor) y API Key de servicio listos.")

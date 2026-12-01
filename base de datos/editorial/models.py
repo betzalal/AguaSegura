@@ -63,7 +63,9 @@ class Noticia(models.Model):
     titulo = models.CharField(max_length=250)
     slug = models.SlugField(max_length=250, unique=True, help_text="Identificador único para la URL web")
     bajada_resumen = models.CharField(max_length=300, help_text="Resumen periodístico corto para la tarjeta")
+    resumen_tarjeta = models.CharField(max_length=90, blank=True, default='', help_text="máximo 90 caracteres para la tarjeta")
     contenido = models.TextField(help_text="Cuerpo completo del reportaje o noticia")
+    entidad_responsable = models.CharField(max_length=200, blank=True, default='')
     
     # Portada principal directa
     foto_portada = models.FileField(
@@ -115,8 +117,29 @@ class Noticia(models.Model):
         verbose_name_plural = "Noticias y Reportajes"
         ordering = ['-fecha_publicacion']
 
+    def save(self, *args, **kwargs):
+        if not self.codigo:
+            prefijo = 'CRI' if self.tipo_noticia == 'alerta' else 'NOT'
+            pais_iso = self.pais.codigo_iso if self.pais else 'XX'
+            self.codigo = generar_codigo(prefijo, pais_iso, Noticia)
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.titulo} ({self.get_estado_display()})"
+
+
+def generar_codigo(prefijo: str, pais_iso: str, modelo_cls) -> str:
+    """Genera un código único tipo POL-BO-00001 / PRY-BO-00001 / NOT-BO-00001."""
+    pref = (prefijo or 'REG').upper()[:3]
+    iso = (pais_iso or 'XX').upper()[:2]
+    base = f"{pref}-{iso}-"
+    seq = modelo_cls.objects.filter(codigo__startswith=base).count() + 1
+    for _ in range(50):
+        candidato = f"{base}{seq:05d}"
+        if not modelo_cls.objects.filter(codigo=candidato).exists():
+            return candidato
+        seq += 1
+    return f"{base}{uuid.uuid4().hex[:5].upper()}"
 
     @property
     def audio_principal(self):
@@ -137,18 +160,65 @@ class Noticia(models.Model):
 
 class ImagenNoticia(models.Model):
     """Permite subir múltiples fotos (galería) para la misma noticia"""
+    ETAPA_CHOICES = [
+        (1, 'Inicio / Portada'),
+        (2, 'Medio'),
+        (3, 'Siguientes'),
+        (4, 'Cierre'),
+    ]
     noticia = models.ForeignKey(Noticia, on_delete=models.CASCADE, related_name='imagenes')
     archivo = models.FileField(upload_to='noticias/galeria/', help_text="Foto de la galería (JPG, PNG, WebP)")
     pie_foto = models.CharField(max_length=200, blank=True, null=True, help_text="Descripción o pie de foto")
     es_portada = models.BooleanField(default=False, help_text="Marcar si es la foto principal de portada")
+    etapa = models.PositiveSmallIntegerField(choices=ETAPA_CHOICES, default=1)
+    orden = models.PositiveSmallIntegerField(default=0)
     fecha_subida = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         verbose_name = "Imagen de Noticia"
         verbose_name_plural = "Imágenes de Noticia (Galería)"
+        ordering = ['etapa', 'orden', 'id']
 
     def __str__(self):
         return f"Foto de {self.noticia.titulo}"
+
+
+class NoticiaPunto(models.Model):
+    TIPO_CHOICES = [
+        ('planta', 'Planta'),
+        ('pozo', 'Pozo'),
+        ('ciudad', 'Ciudad'),
+        ('otro', 'Otro'),
+    ]
+    noticia = models.ForeignKey(Noticia, on_delete=models.CASCADE, related_name='puntos')
+    nombre = models.CharField(max_length=150)
+    tipo = models.CharField(max_length=20, choices=TIPO_CHOICES, default='otro')
+    latitud = models.FloatField()
+    longitud = models.FloatField()
+    orden = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "Punto GPS de Noticia"
+        verbose_name_plural = "Puntos GPS de Noticia"
+        ordering = ['orden', 'id']
+
+    def __str__(self):
+        return f"{self.nombre} ({self.latitud}, {self.longitud})"
+
+
+class NoticiaFuente(models.Model):
+    noticia = models.ForeignKey(Noticia, on_delete=models.CASCADE, related_name='fuentes_lista')
+    nombre = models.CharField(max_length=200)
+    url = models.URLField(max_length=400)
+    orden = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "Fuente de Noticia"
+        verbose_name_plural = "Fuentes de Noticia"
+        ordering = ['orden', 'id']
+
+    def __str__(self):
+        return f"{self.nombre} ({self.url})"
 
 
 class AudioNoticia(models.Model):

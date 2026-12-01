@@ -463,6 +463,12 @@ export async function publicarDesdePostEditor(
   if (resNoticia.ok && resNoticia.data) {
     modoOnline = true;
     audioUrlRemoto = resolveMediaUrl(resNoticia.data.audio_principal_url);
+  } else {
+    const status = resNoticia.status || 0;
+    if (status === 401 || status === 403) {
+      throw new Error('No autorizado (401/403). Inicia sesión con una cuenta de administrador para guardar en la base de datos.');
+    }
+    throw new Error(`El servidor rechazó el guardado (${status || 'sin conexión'}). Verifica que el backend esté activo.`);
   }
 
   if (payload.subirABiblioteca || payload.pdfBase64 || payload.hitosPdf.length > 0) {
@@ -676,4 +682,54 @@ export function construirHtmlConImagenesIntercaladas(
   if (imgsFinal) salida.push(imgsFinal);
 
   return salida.join('\n');
+}
+
+
+/**
+ * D4: Migración asistida de noticias guardadas en localStorage hacia Django.
+ * Solo borra la clave local si todas las peticiones POST devuelven ok (201).
+ */
+export async function migrarNoticiasLocalesAlServidor(): Promise<{
+  total: number;
+  migradas: number;
+  errores: string[];
+}> {
+  const raw = localStorage.getItem('aguasegura_db_v1_noticias');
+  if (!raw) return { total: 0, migradas: 0, errores: [] };
+
+  let lista: any[] = [];
+  try {
+    lista = JSON.parse(raw);
+  } catch {
+    return { total: 0, migradas: 0, errores: ['Formato inválido en localStorage'] };
+  }
+  if (!Array.isArray(lista) || lista.length === 0) {
+    return { total: 0, migradas: 0, errores: [] };
+  }
+
+  let migradas = 0;
+  const errores: string[] = [];
+
+  for (const item of lista) {
+    const res = await apiPost('/noticias/', {
+      titulo: item.titulo || 'Noticia migrada',
+      slug: item.slug,
+      bajada_resumen: (item.bajada || item.titulo || '').slice(0, 300),
+      resumen_tarjeta: (item.bajada || item.titulo || '').slice(0, 90),
+      contenido: item.cuerpo || item.bajada || '',
+      pais_codigo: item.paisIso || 'BO',
+      estado: item.estadoPublicacion === 'publicado' ? 'publicado' : 'borrador',
+    });
+    if (res.ok) {
+      migradas++;
+    } else {
+      errores.push(`${item.titulo || item.slug}: HTTP ${res.status}`);
+    }
+  }
+
+  if (migradas === lista.length && errores.length === 0) {
+    localStorage.removeItem('aguasegura_db_v1_noticias');
+  }
+
+  return { total: lista.length, migradas, errores };
 }

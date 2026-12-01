@@ -11,7 +11,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = 'django-insecure-sm6l7l6u2hs+bf%7vt+$073f9cc=^0!y@#am8#x(r58_gp&-^f'
 
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
 ALLOWED_HOSTS = [
     '144.91.118.73',
@@ -21,7 +21,6 @@ ALLOWED_HOSTS = [
     'www.aguasegura.org',
     'api.aguasegura.org',
     'mapa.aguasegura.org',
-    '*',
 ]
 
 CSRF_TRUSTED_ORIGINS = [
@@ -145,14 +144,29 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# CORS (Permite peticiones desde la web en Vue y app en Flutter)
-CORS_ALLOW_ALL_ORIGINS = True
+# CORS (Restringido a dominios oficiales de Agua Segura)
+from corsheaders.defaults import default_headers
+
+CORS_ALLOW_ALL_ORIGINS = False
+CORS_ALLOWED_ORIGINS = [
+    'https://aguasegura.org',
+    'https://www.aguasegura.org',
+    'https://mapa.aguasegura.org',
+    'http://144.91.118.73',
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+]
+CORS_ALLOW_HEADERS = list(default_headers) + [
+    'authorization',
+    'x-api-key',
+]
 
 # Django REST Framework
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.SessionAuthentication',
         'usuarios.authentication.FirebaseAuthentication',
+        'usuarios.authentication.ApiKeyAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.AllowAny',

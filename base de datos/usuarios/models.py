@@ -1,3 +1,5 @@
+import hashlib
+from django.conf import settings
 from django.db import models
 
 ROL_CHOICES = [
@@ -40,6 +42,45 @@ class Usuario(models.Model):
         verbose_name_plural = "Usuarios"
         ordering = ['-fecha_creacion']
 
+    @property
+    def is_authenticated(self):
+        return True
+
+    @property
+    def is_anonymous(self):
+        return False
+
     def __str__(self):
         return f"{self.nombre_completo} ({self.email}) - Rol: {self.get_rol_display()}"
+
+
+def hash_api_key(clave_plana: str) -> str:
+    """Hashea una API key con SHA-256 usando la sal del proyecto."""
+    sal = getattr(settings, 'SECRET_KEY', 'aguasegura-salt')
+    return hashlib.sha256(f"{sal}:{clave_plana}".encode('utf-8')).hexdigest()
+
+
+class ApiKey(models.Model):
+    nombre = models.CharField(max_length=100, help_text="Ej: Hermes Bot, Servicio Editorial")
+    hash_clave = models.CharField(max_length=64, unique=True, db_index=True)
+    rol = models.CharField(max_length=20, choices=ROL_CHOICES, default='editor')
+    activo = models.BooleanField(default=True)
+    creado_en = models.DateTimeField(auto_now_add=True)
+    ultimo_uso = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        verbose_name = "API Key de Servicio"
+        verbose_name_plural = "API Keys de Servicio"
+        ordering = ['-creado_en']
+
+    @property
+    def is_authenticated(self):
+        return True
+
+    @property
+    def is_anonymous(self):
+        return False
+
+    def __str__(self):
+        return f"{self.nombre} ({self.rol}) - {'Activa' if self.activo else 'Inactiva'}"
 

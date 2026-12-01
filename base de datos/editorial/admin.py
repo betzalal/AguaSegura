@@ -3,6 +3,8 @@ from django.utils.html import format_html
 from .models import (
     Noticia,
     ImagenNoticia,
+    NoticiaPunto,
+    NoticiaFuente,
     DocumentoBiblioteca,
     HitoProyectoBiblioteca,
     AudioNoticia,
@@ -15,7 +17,19 @@ class ImagenNoticiaInline(admin.TabularInline):
     """Incrusta la carga de múltiples fotos en la misma pantalla de la Noticia"""
     model = ImagenNoticia
     extra = 3
-    fields = ('archivo', 'pie_foto', 'es_portada')
+    fields = ('archivo', 'pie_foto', 'etapa', 'orden', 'es_portada')
+
+
+class NoticiaPuntoInline(admin.TabularInline):
+    model = NoticiaPunto
+    extra = 1
+    fields = ('nombre', 'tipo', 'latitud', 'longitud', 'orden')
+
+
+class NoticiaFuenteInline(admin.TabularInline):
+    model = NoticiaFuente
+    extra = 1
+    fields = ('nombre', 'url', 'orden')
 
 
 class AudioNoticiaInline(admin.TabularInline):
@@ -80,6 +94,8 @@ class NoticiaAdmin(admin.ModelAdmin):
     raw_id_fields = ('iniciativa_relacionada', 'autor')
     inlines = [
         ImagenNoticiaInline,
+        NoticiaPuntoInline,
+        NoticiaFuenteInline,
         VideoNoticiaInline,
         AudioNoticiaInline,
         DocumentoBibliotecaNoticiaInline,

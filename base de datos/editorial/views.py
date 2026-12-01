@@ -5,6 +5,7 @@ from django.core.files.base import ContentFile
 from django.utils.text import slugify
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from usuarios.permissions import EsAdminOSoloLectura
@@ -59,6 +60,7 @@ class NoticiaViewSet(viewsets.ModelViewSet):
         .prefetch_related('imagenes', 'audios', 'videos', 'comentarios')
     )
     permission_classes = [EsAdminOSoloLectura]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
     lookup_field = 'slug'
 
     def get_serializer_class(self):
@@ -125,8 +127,12 @@ class NoticiaViewSet(viewsets.ModelViewSet):
             else:
                 iniciativa = Iniciativa.objects.filter(slug=str(ini_ref)).first() or Iniciativa.objects.filter(codigo=str(ini_ref)).first()
 
+        rol_usuario = str(getattr(request.user, 'rol', '') or '').lower()
+        puede_publicar = getattr(request.user, 'is_superuser', False) or rol_usuario in ('admin', 'editor')
+        estado_final = str(data.get('estado') or 'publicado') if puede_publicar else 'borrador'
+
         noticia = Noticia.objects.create(
-            codigo=codigo,
+            codigo=data.get('codigo') or None,
             tipo_noticia='alerta' if tipo_noticia == 'alerta' else 'normal',
             severidad_alerta=str(data.get('severidad_alerta') or 'critica'),
             nombre_lugar=str(data.get('nombre_lugar') or pais.nombre)[:150],
@@ -135,7 +141,9 @@ class NoticiaViewSet(viewsets.ModelViewSet):
             titulo=titulo[:250],
             slug=slug,
             bajada_resumen=str(data.get('bajada_resumen') or titulo)[:300],
+            resumen_tarjeta=str(data.get('resumen_tarjeta') or data.get('bajada_resumen') or titulo)[:90],
             contenido=str(data.get('contenido') or data.get('bajada_resumen') or titulo),
+            entidad_responsable=str(data.get('entidad_responsable') or '')[:200],
             pie_foto=str(data.get('pie_foto') or '')[:200],
             iniciativa_relacionada=iniciativa,
             pais=pais,
@@ -143,7 +151,7 @@ class NoticiaViewSet(viewsets.ModelViewSet):
             nombre_fuente=str(data.get('nombre_fuente') or 'Redacción Agua Segura')[:150],
             url_fuente=str(data.get('url_fuente') or 'https://aguasegura.org')[:400],
             destacada=str(data.get('destacada', 'false')).lower() in ['true', '1'],
-            estado=str(data.get('estado') or 'publicado'),
+            estado=estado_final,
         )
 
         # Portada (File directo o DataURL base64)
@@ -277,6 +285,7 @@ class DocumentoBibliotecaViewSet(viewsets.ModelViewSet):
         .prefetch_related('hitos')
     )
     permission_classes = [EsAdminOSoloLectura]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
     lookup_field = 'slug'
 
     def get_serializer_class(self):

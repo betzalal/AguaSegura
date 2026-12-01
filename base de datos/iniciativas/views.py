@@ -1,6 +1,7 @@
 import json
 from django.utils.text import slugify
 from rest_framework import generics, viewsets, status
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.permissions import AllowAny
 from usuarios.permissions import EsAdminOSoloLectura
 from rest_framework.response import Response
@@ -49,6 +50,7 @@ class IdeaViewSet(viewsets.ModelViewSet):
     queryset = Idea.objects.filter(activa=True)
     serializer_class = IdeaSerializer
     permission_classes = [EsAdminOSoloLectura]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
 
 class PuntosMapaAPIView(generics.ListAPIView):
@@ -76,6 +78,7 @@ class IniciativaViewSet(viewsets.ModelViewSet):
     queryset = Iniciativa.objects.all().select_related('pais', 'idea').prefetch_related('imagenes', 'ubicaciones')
     serializer_class = IniciativaDetalleSerializer
     permission_classes = [EsAdminOSoloLectura]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
     lookup_field = 'slug'
 
     def create(self, request, *args, **kwargs):

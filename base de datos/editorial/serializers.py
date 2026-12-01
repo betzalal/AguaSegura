@@ -402,3 +402,70 @@ class DocumentoBibliotecaCreateSerializer(serializers.ModelSerializer):
             'estado',
         )
 
+
+
+class NoticiaWriteSerializer(serializers.ModelSerializer):
+    """Serializer de escritura atómica para crear/editar Noticia con anidados."""
+    class Meta:
+        model = Noticia
+        fields = (
+            'id', 'codigo', 'tipo_noticia', 'severidad_alerta',
+            'nombre_lugar', 'latitud', 'longitud', 'titulo', 'slug',
+            'bajada_resumen', 'resumen_tarjeta', 'contenido',
+            'entidad_responsable', 'foto_portada', 'pie_foto',
+            'iniciativa_relacionada', 'pais', 'nombre_fuente',
+            'url_fuente', 'destacada', 'estado',
+        )
+        read_only_fields = ('id',)
+
+    def create(self, validated_data):
+        from django.db import transaction
+        from .models import ImagenNoticia, AudioNoticia, VideoNoticia, NoticiaPunto, NoticiaFuente
+        request = self.context.get('request')
+        with transaction.atomic():
+            noticia = Noticia.objects.create(**validated_data)
+            if request:
+                for idx, img in enumerate(request.data.get('imagenes', []) or []):
+                    if isinstance(img, dict) and img.get('archivo'):
+                        ImagenNoticia.objects.create(
+                            noticia=noticia,
+                            archivo=img['archivo'],
+                            pie_foto=img.get('pie', ''),
+                            etapa=int(img.get('etapa', 1)),
+                            orden=int(img.get('orden', idx)),
+                        )
+                for idx, p in enumerate(request.data.get('puntos', []) or []):
+                    if isinstance(p, dict) and p.get('latitud') is not None:
+                        NoticiaPunto.objects.create(
+                            noticia=noticia,
+                            nombre=str(p.get('nombre', ''))[:150],
+                            tipo=p.get('tipo', 'otro'),
+                            latitud=float(p['latitud']),
+                            longitud=float(p['longitud']),
+                            orden=int(p.get('orden', idx)),
+                        )
+                for idx, f in enumerate(request.data.get('fuentes', []) or []):
+                    if isinstance(f, dict) and f.get('url'):
+                        NoticiaFuente.objects.create(
+                            noticia=noticia,
+                            nombre=str(f.get('nombre', 'Fuente'))[:200],
+                            url=f['url'],
+                            orden=int(f.get('orden', idx)),
+                        )
+                for v in (request.data.get('videos', []) or []):
+                    if isinstance(v, dict) and (v.get('url') or v.get('archivo')):
+                        VideoNoticia.objects.create(
+                            noticia=noticia,
+                            tipo='youtube' if v.get('url') else 'archivo',
+                            url_video=v.get('url', ''),
+                            archivo=v.get('archivo'),
+                            titulo=v.get('titulo', ''),
+                        )
+                for a in (request.data.get('audios', []) or []):
+                    if isinstance(a, dict) and a.get('archivo'):
+                        AudioNoticia.objects.create(
+                            noticia=noticia,
+                            archivo=a['archivo'],
+                            titulo=a.get('titulo', ''),
+                        )
+            return noticia
