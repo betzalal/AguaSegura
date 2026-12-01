@@ -51,8 +51,9 @@ const STORAGE_PREFIX = 'aguasegura_db_v1_';
 function leerColeccion<T>(clave: string, valorInicial: T): T {
   try {
     const raw = localStorage.getItem(STORAGE_PREFIX + clave);
+    const sinMock = import.meta.env?.VITE_USE_MOCK_DB === 'false';
     if (!raw) {
-      const estaEnCero = localStorage.getItem(`${STORAGE_PREFIX}db_limpia_cero`) === 'true';
+      const estaEnCero = sinMock || localStorage.getItem(`${STORAGE_PREFIX}db_limpia_cero`) === 'true';
       if (estaEnCero && ['proyectos', 'politicas', 'noticias', 'biblioteca'].includes(clave)) {
         localStorage.setItem(STORAGE_PREFIX + clave, JSON.stringify([]));
         return ([] as unknown) as T;
