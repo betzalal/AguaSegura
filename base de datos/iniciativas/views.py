@@ -2,6 +2,7 @@ import json
 from django.utils.text import slugify
 from rest_framework import generics, viewsets, status
 from rest_framework.permissions import AllowAny
+from usuarios.permissions import EsAdminOSoloLectura
 from rest_framework.response import Response
 from territorio.models import Pais
 from .models import Iniciativa, UbicacionIniciativa, ImagenIniciativa, Idea
@@ -47,7 +48,7 @@ def asegurar_idea(idea_val, idea_nombre=None, idea_icono='💧'):
 class IdeaViewSet(viewsets.ModelViewSet):
     queryset = Idea.objects.filter(activa=True)
     serializer_class = IdeaSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [EsAdminOSoloLectura]
 
 
 class PuntosMapaAPIView(generics.ListAPIView):
@@ -74,7 +75,7 @@ class PuntosMapaAPIView(generics.ListAPIView):
 class IniciativaViewSet(viewsets.ModelViewSet):
     queryset = Iniciativa.objects.all().select_related('pais', 'idea').prefetch_related('imagenes', 'ubicaciones')
     serializer_class = IniciativaDetalleSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [EsAdminOSoloLectura]
     lookup_field = 'slug'
 
     def create(self, request, *args, **kwargs):

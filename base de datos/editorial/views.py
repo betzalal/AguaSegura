@@ -7,6 +7,7 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
+from usuarios.permissions import EsAdminOSoloLectura
 from iniciativas.models import Iniciativa
 from iniciativas.views import asegurar_pais, asegurar_idea
 from usuarios.models import Usuario
@@ -57,7 +58,7 @@ class NoticiaViewSet(viewsets.ModelViewSet):
         .select_related('pais', 'autor', 'iniciativa_relacionada')
         .prefetch_related('imagenes', 'audios', 'videos', 'comentarios')
     )
-    permission_classes = [AllowAny]
+    permission_classes = [EsAdminOSoloLectura]
     lookup_field = 'slug'
 
     def get_serializer_class(self):
@@ -275,7 +276,7 @@ class DocumentoBibliotecaViewSet(viewsets.ModelViewSet):
         .select_related('pais', 'iniciativa_relacionada', 'noticia_relacionada', 'organizacion', 'subido_por')
         .prefetch_related('hitos')
     )
-    permission_classes = [AllowAny]
+    permission_classes = [EsAdminOSoloLectura]
     lookup_field = 'slug'
 
     def get_serializer_class(self):
